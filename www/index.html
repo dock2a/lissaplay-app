@@ -584,4 +584,367 @@
     <button class="nav-item active" id="nav-live" onclick="switchSection('live')"><span>📺</span><span>TV Ao Vivo</span></button>
     <button class="nav-item" id="nav-movies" onclick="switchSection('movies')"><span>🎬</span><span>Filmes</span></button>
     <button class="nav-item" id="nav-series" onclick="switchSection('series')"><span>🎞️</span><span>Séries</span></button>
-    <button class="nav-item" id="nav-kids" onclick="switchSection('kids')"><span>🧸</span><span>Infantil</span></
+    <button class="nav-item" id="nav-kids" onclick="switchSection('kids')"><span>🧸</span><span>Infantil</span></button>
+    <button class="nav-item" id="nav-fav" onclick="switchSection('fav')"><span>❤️</span><span>Favoritos</span></button>
+  </nav>
+
+  <script>
+    let catalog = { live: [], movies: [], series: [] };
+    let favorites = JSON.parse(localStorage.getItem('lissaplay_favs') || '[]');
+    let currentSection = 'live';
+    let currentCategory = 'ALL';
+    let visibleLimit = 60;
+    let hlsInstance = null;
+
+    function switchLoginTab(tab) {
+      ['xtream', 'm3uurl', 'm3ufile'].forEach(t => {
+        document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+      });
+      document.getElementById('formXtream').classList.toggle('hidden', tab !== 'xtream');
+      document.getElementById('formM3uUrl').classList.toggle('hidden', tab !== 'm3uurl');
+      document.getElementById('formM3uFile').classList.toggle('hidden', tab !== 'm3ufile');
+    }
+
+    function openLoginModal() {
+      document.getElementById('loginSection').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setStatus(msg, type) {
+      const box = document.getElementById('loginStatus');
+      box.textContent = msg;
+      box.className = 'status-box ' + type;
+    }
+
+    async function connectXtream() {
+      const base = document.getElementById('xtUrl').value.trim().replace(/\/$/, '');
+      const user = document.getElementById('xtUser').value.trim();
+      const pass = document.getElementById('xtPass').value.trim();
+      const name = document.getElementById('xtName').value.trim() || 'Xtream IPTV';
+
+      if (!base || !user || !pass) {
+        setStatus('Preencha a URL do servidor, usuário e senha.', 'error');
+        return;
+      }
+
+      setStatus('Conectando ao servidor Xtream e baixando toda a lista...', 'loading');
+
+      try {
+        const authRes = await fetch(`${base}/player_api.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}`);
+        const authData = await authRes.json();
+        if (!authData.user_info || authData.user_info.auth !== 1) {
+          throw new Error('Usuário ou senha inválidos no servidor Xtream.');
+        }
+
+        const [liveCats, vodCats, seriesCats, liveStreams, vodStreams, seriesList] = await Promise.all([
+          fetch(`${base}/player_api.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&action=get_live_categories`).then(r => r.json()).catch(() => []),
+          fetch(`${base}/player_api.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&action=get_vod_categories`).then(r => r.json()).catch(() => []),
+          fetch(`${base}/player_api.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&action=get_series_categories`).then(r => r.json()).catch(() => []),
+          fetch(`${base}/player_api.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&action=get_live_streams`).then(r => r.json()).catch(() => []),
+          fetch(`${base}/player_api.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&action=get_vod_streams`).then(r => r.json()).catch(() => []),
+          fetch(`${base}/player_api.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&action=get_series`).then(r => r.json()).catch(() => [])
+        ]);
+
+        const mapCats = arr => Object.fromEntries((Array.isArray(arr) ? arr : []).map(c => [String(c.category_id), c.category_name]));
+        const liveCatMap = mapCats(liveCats);
+        const vodCatMap = mapCats(vodCats);
+        const seriesCatMap = mapCats(seriesCats);
+
+        catalog.live = (Array.isArray(liveStreams) ? liveStreams : []).map(item => ({
+          id: 'live_' + item.stream_id,
+          type: 'live',
+          name: item.name || 'Canal sem nome',
+          category: liveCatMap[String(item.category_id)] || 'TV Ao Vivo',
+          logo: item.stream_icon || '',
+          url: `${base}/live/${encodeURIComponent(user)}/${encodeURIComponent(pass)}/${item.stream_id}.m3u8`
+        }));
+
+        catalog.movies = (Array.isArray(vodStreams) ? vodStreams : []).map(item => ({
+          id: 'vod_' + item.stream_id,
+          type: 'movies',
+          name: item.name || 'Filme',
+          category: vodCatMap[String(item.category_id)] || 'Filmes',
+          logo: item.stream_icon || '',
+          url: `${base}/movie/${encodeURIComponent(user)}/${encodeURIComponent(pass)}/${item.stream_id}.${item.container_extension || 'mp4'}`
+        }));
+
+        catalog.series = (Array.isArray(seriesList) ? seriesList : []).map(item => ({
+          id: 'ser_' + item.series_id,
+          seriesId: item.series_id,
+          type: 'series',
+          name: item.name || 'Série',
+          category: seriesCatMap[String(item.category_id)] || 'Séries',
+          logo: item.cover || '',
+          xtBase: base,
+          xtUser: user,
+          xtPass: pass
+        }));
+
+        finishLoading(name);
+      } catch (err) {
+        setStatus('Erro ao conectar: ' + err.message, 'error');
+      }
+    }
+
+    async function connectM3uUrl() {
+      const url = document.getElementById('m3uLinkInput').value.trim();
+      if (!url) {
+        setStatus('Cole o link completo da sua lista M3U.', 'error');
+        return;
+      }
+      setStatus('Baixando e processando lista M3U completa...', 'loading');
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Falha HTTP ' + res.status);
+        const text = await res.text();
+        parseM3UContent(text, 'Lista M3U Online');
+      } catch (err) {
+        setStatus('Erro ao baixar link M3U: ' + err.message, 'error');
+      }
+    }
+
+    function connectM3uFile() {
+      const input = document.getElementById('m3uFileInput');
+      if (!input.files || !input.files[0]) {
+        setStatus('Selecione um arquivo .m3u ou .m3u8 primeiro.', 'error');
+        return;
+      }
+      setStatus('Lendo arquivo completo...', 'loading');
+      const reader = new FileReader();
+      reader.onload = e => parseM3UContent(e.target.result, input.files[0].name);
+      reader.readAsText(input.files[0]);
+    }
+
+    function parseM3UContent(text, sourceName) {
+      const lines = text.split(/\r?\n/);
+      const live = [], movies = [], series = [];
+      let currentMeta = null;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        if (line.startsWith('#EXTINF:')) {
+          const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
+          const groupMatch = line.match(/group-title="([^"]*)"/i);
+          const commaIdx = line.lastIndexOf(',');
+          const title = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : 'Canal';
+          currentMeta = {
+            name: title,
+            logo: logoMatch ? logoMatch[1] : '',
+            category: groupMatch && groupMatch[1] ? groupMatch[1].trim() : 'Geral'
+          };
+        } else if (!line.startsWith('#') && currentMeta) {
+          const lowerUrl = line.toLowerCase();
+          const lowerCat = currentMeta.category.toLowerCase();
+          const item = {
+            id: 'm3u_' + i,
+            name: currentMeta.name,
+            logo: currentMeta.logo,
+            category: currentMeta.category,
+            url: line
+          };
+          if (lowerUrl.includes('/series/') || /S\d+E\d+|temporada|epis[oó]dio/i.test(currentMeta.name) || lowerCat.includes('série') || lowerCat.includes('series')) {
+            item.type = 'series';
+            series.push(item);
+          } else if (lowerUrl.includes('/movie/') || /\.(mp4|mkv|avi)$/i.test(lowerUrl) || lowerCat.includes('filme') || lowerCat.includes('vod')) {
+            item.type = 'movies';
+            movies.push(item);
+          } else {
+            item.type = 'live';
+            live.push(item);
+          }
+          currentMeta = null;
+        }
+      }
+
+      catalog = { live, movies, series };
+      finishLoading(sourceName);
+    }
+
+    function finishLoading(sourceName) {
+      const total = catalog.live.length + catalog.movies.length + catalog.series.length;
+      if (total === 0) {
+        setStatus('Nenhum canal ou filme foi encontrado nesta lista.', 'error');
+        return;
+      }
+
+      const kidsCount = [...catalog.live, ...catalog.movies, ...catalog.series].filter(i =>
+        /infantil|kids|desenho|disney|nick|cartoon/i.test(i.category + ' ' + i.name)
+      ).length;
+
+      document.getElementById('countLive').textContent = `${catalog.live.length} canais`;
+      document.getElementById('countMovies').textContent = `${catalog.movies.length} filmes`;
+      document.getElementById('countSeries').textContent = `${catalog.series.length} séries`;
+      document.getElementById('countKids').textContent = `${kidsCount} títulos`;
+      document.getElementById('connSubtitle').textContent = `${sourceName} • ${total} itens carregados`;
+
+      document.getElementById('loginStatus').className = 'status-box';
+      document.getElementById('loginSection').classList.add('hidden');
+      document.getElementById('appDashboard').classList.remove('hidden');
+
+      switchSection('live');
+    }
+
+    function getActiveList() {
+      if (currentSection === 'fav') {
+        const all = [...catalog.live, ...catalog.movies, ...catalog.series];
+        return all.filter(item => favorites.includes(item.id));
+      }
+      if (currentSection === 'kids') {
+        const all = [...catalog.live, ...catalog.movies, ...catalog.series];
+        return all.filter(item => /infantil|kids|desenho|disney|nick|cartoon/i.test(item.category + ' ' + item.name));
+      }
+      return catalog[currentSection] || [];
+    }
+
+    function switchSection(sec) {
+      currentSection = sec;
+      currentCategory = 'ALL';
+      visibleLimit = 60;
+      document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+      const activeNav = document.getElementById('nav-' + sec);
+      if (activeNav) activeNav.classList.add('active');
+      renderCategories();
+      renderItems();
+    }
+
+    function renderCategories() {
+      const list = getActiveList();
+      const cats = ['ALL', ...new Set(list.map(i => i.category))];
+      const container = document.getElementById('categoryPills');
+      container.innerHTML = '';
+
+      cats.slice(0, 50).forEach(cat => {
+        const btn = document.createElement('button');
+        btn.className = 'pill focusable' + (cat === currentCategory ? ' active' : '');
+        btn.textContent = cat === 'ALL' ? `Todas (${list.length})` : cat;
+        btn.onclick = () => {
+          currentCategory = cat;
+          visibleLimit = 60;
+          renderCategories();
+          renderItems();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function resetAndRender() {
+      visibleLimit = 60;
+      renderItems();
+    }
+
+    function loadMoreItems() {
+      visibleLimit += 60;
+      renderItems();
+    }
+
+    function renderItems() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      let list = getActiveList();
+
+      if (currentCategory !== 'ALL') {
+        list = list.filter(i => i.category === currentCategory);
+      }
+      if (query) {
+        list = list.filter(i => i.name.toLowerCase().includes(query) || i.category.toLowerCase().includes(query));
+      }
+
+      const grid = document.getElementById('mediaGrid');
+      grid.innerHTML = '';
+
+      const slice = list.slice(0, visibleLimit);
+      slice.forEach(item => {
+        const isFav = favorites.includes(item.id);
+        const card = document.createElement('div');
+        card.className = 'media-card focusable';
+        card.tabIndex = 0;
+        card.onclick = () => playItem(item);
+
+        const isPoster = item.type === 'movies' || item.type === 'series';
+        card.innerHTML = `
+          <button class="fav-badge ${isFav ? 'active' : ''}" onclick="toggleFav(event, '${item.id}')">♥</button>
+          <div class="media-thumb ${isPoster ? 'poster' : ''}">
+            ${item.logo ? `<img src="${item.logo}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />` : ''}
+            <div class="media-fallback" style="${item.logo ? 'display:none;' : ''}">${item.name}</div>
+          </div>
+          <div class="media-info">
+            <div class="media-title">${item.name}</div>
+            <div class="media-cat">${item.category}</div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      const loadMoreBtn = document.getElementById('loadMoreBtn');
+      if (list.length > visibleLimit) {
+        loadMoreBtn.classList.remove('hidden');
+        loadMoreBtn.textContent = `Carregar mais (${slice.length} de ${list.length})`;
+      } else {
+        loadMoreBtn.classList.add('hidden');
+      }
+    }
+
+    function toggleFav(ev, id) {
+      ev.stopPropagation();
+      if (favorites.includes(id)) {
+        favorites = favorites.filter(f => f !== id);
+      } else {
+        favorites.push(id);
+      }
+      localStorage.setItem('lissaplay_favs', JSON.stringify(favorites));
+      renderItems();
+    }
+
+    async function playItem(item) {
+      let streamUrl = item.url;
+
+      if (item.type === 'series' && !streamUrl && item.seriesId) {
+        try {
+          const info = await fetch(`${item.xtBase}/player_api.php?username=${encodeURIComponent(item.xtUser)}&password=${encodeURIComponent(item.xtPass)}&action=get_series_info&series_id=${item.seriesId}`).then(r => r.json());
+          const seasons = Object.values(info.episodes || {});
+          const firstEp = seasons[0] && seasons[0][0];
+          if (firstEp) {
+            streamUrl = `${item.xtBase}/series/${encodeURIComponent(item.xtUser)}/${encodeURIComponent(item.xtPass)}/${firstEp.id}.${firstEp.container_extension || 'mp4'}`;
+          }
+        } catch (e) {
+          alert('Não foi possível abrir os episódios desta série.');
+          return;
+        }
+      }
+
+      if (!streamUrl) return;
+
+      document.getElementById('playerTitle').textContent = item.name;
+      document.getElementById('playerCat').textContent = item.category;
+      document.getElementById('playerOverlay').classList.add('open');
+
+      const video = document.getElementById('videoEl');
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+
+      if (streamUrl.includes('.m3u8') && window.Hls && Hls.isSupported()) {
+        hlsInstance = new Hls();
+        hlsInstance.loadSource(streamUrl);
+        hlsInstance.attachMedia(video);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+      } else {
+        video.src = streamUrl;
+        video.play().catch(() => {});
+      }
+    }
+
+    function closePlayer() {
+      const video = document.getElementById('videoEl');
+      video.pause();
+      video.src = '';
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+      document.getElementById('playerOverlay').classList.remove('open');
+    }
+  </script>
+</body>
+</html>
