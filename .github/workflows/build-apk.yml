@@ -32,27 +32,33 @@ jobs:
       - name: Aplicar logomarca como icone do app Android
         run: |
           ICON_FILE=""
-          for f in simbol simbol.jpg simbol.jpeg simbol.png simbol.webp Icon.jpg Icon.png icon.jpg icon.png; do
+          for f in Icon.jpg icon.jpg Icon.png icon.png simbol simbol.jpg simbol.png; do
             if [ -f "$f" ]; then
               ICON_FILE="$f"
               break
             fi
           done
           if [ -n "$ICON_FILE" ]; then
-            sudo apt-get update -y && sudo apt-get install -y imagemagick
-            for dir in android/app/src/main/res/mipmap-*; do
-              case "$dir" in
-                *mdpi) size="48x48" ;;
-                *hdpi) size="72x72" ;;
-                *xhdpi) size="96x96" ;;
-                *xxhdpi) size="144x144" ;;
-                *xxxhdpi) size="192x192" ;;
-                *) size="192x192" ;;
-              esac
-              convert "$ICON_FILE" -resize "$size" "$dir/ic_launcher.png"
-              convert "$ICON_FILE" -resize "$size" "$dir/ic_launcher_round.png"
-              convert "$ICON_FILE" -resize "$size" "$dir/ic_launcher_foreground.png"
-            done
+            sudo apt-get update -y && sudo apt-get install -y imagemagick || true
+            if command -v convert >/dev/null 2>&1; then
+              for dir in android/app/src/main/res/mipmap-*; do
+                case "$dir" in
+                  *anydpi*)
+                    rm -f "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+                    continue
+                    ;;
+                  *mdpi) size="48x48" ;;
+                  *hdpi) size="72x72" ;;
+                  *xhdpi) size="96x96" ;;
+                  *xxhdpi) size="144x144" ;;
+                  *xxxhdpi) size="192x192" ;;
+                  *) size="192x192" ;;
+                esac
+                convert "$ICON_FILE" -resize "$size" "$dir/ic_launcher.png" || true
+                convert "$ICON_FILE" -resize "$size" "$dir/ic_launcher_round.png" || true
+                convert "$ICON_FILE" -resize "$size" "$dir/ic_launcher_foreground.png" || true
+              done
+            fi
           fi
 
       - name: Liberar HTTP (Cleartext), Internet e Suporte Android TV no AndroidManifest
