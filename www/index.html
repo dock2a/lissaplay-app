@@ -901,9 +901,9 @@
       
   if (item.type === 'series' && item.seriesId) {
     try {
-      const baseUrl = item.xtBase || (typeof xtBase !== 'undefined' ? xtBase : '');
-      const user = item.xtUser || (typeof xtUser !== 'undefined' ? xtUser : '');
-      const pass = item.xtPass || (typeof xtPass !== 'undefined' ? xtPass : '');
+      const baseUrl = item.xtBase || '';
+      const user = item.xtUser || '';
+      const pass = item.xtPass || '';
       const apiUrl = `${baseUrl}/player_api.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&action=get_series_info&series_id=${encodeURIComponent(item.seriesId)}`;
       const res = await fetch(apiUrl);
       const info = await res.json();
@@ -991,8 +991,6 @@
       return;
     }
   }
-
-      }
 
       if (!streamUrl) return;
 
