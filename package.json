@@ -1,0 +1,11 @@
+{
+  "name": "lissaplay-iptv",
+  "version": "1.0.0",
+  "description": "LissaPlay IPTV para Celular Android e Android TV / TV Box",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  }
+}
