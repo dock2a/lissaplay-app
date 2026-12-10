@@ -898,18 +898,100 @@
     async function playItem(item) {
       let streamUrl = item.url;
 
-      if (item.type === 'series' && !streamUrl && item.seriesId) {
-        try {
-          const info = await fetch(`${item.xtBase}/player_api.php?username=${encodeURIComponent(item.xtUser)}&password=${encodeURIComponent(item.xtPass)}&action=get_series_info&series_id=${item.seriesId}`).then(r => r.json());
-          const seasons = Object.values(info.episodes || {});
-          const firstEp = seasons[0] && seasons[0][0];
-          if (firstEp) {
-            streamUrl = `${item.xtBase}/series/${encodeURIComponent(item.xtUser)}/${encodeURIComponent(item.xtPass)}/${firstEp.id}.${firstEp.container_extension || 'mp4'}`;
-          }
-        } catch (e) {
-          alert('Não foi possível abrir os episódios desta série.');
-          return;
-        }
+      
+  if (item.type === 'series' && item.seriesId) {
+    try {
+      const baseUrl = item.xtBase || (typeof xtBase !== 'undefined' ? xtBase : '');
+      const user = item.xtUser || (typeof xtUser !== 'undefined' ? xtUser : '');
+      const pass = item.xtPass || (typeof xtPass !== 'undefined' ? xtPass : '');
+      const apiUrl = `${baseUrl}/player_api.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&action=get_series_info&series_id=${encodeURIComponent(item.seriesId)}`;
+      const res = await fetch(apiUrl);
+      const info = await res.json();
+      const episodesBySeason = info.episodes || {};
+      const seasonKeys = Object.keys(episodesBySeason);
+
+      if (!seasonKeys.length) {
+        alert('Nenhum episódio encontrado para esta série.');
+        return;
+      }
+
+      document.getElementById('lpSeriesModal')?.remove();
+
+      const modal = document.createElement('div');
+      modal.id = 'lpSeriesModal';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,0.88);color:#fff;display:flex;flex-direction:column;padding:16px;gap:12px;overflow:auto;font-family:sans-serif;';
+
+      const header = document.createElement('div');
+      header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;';
+
+      const title = document.createElement('div');
+      title.textContent = item.name || 'Série';
+      title.style.cssText = 'font-size:18px;font-weight:700;';
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.textContent = 'Fechar';
+      closeBtn.style.cssText = 'padding:8px 14px;border:none;border-radius:8px;background:#e11d48;color:#fff;font-weight:700;cursor:pointer;';
+      closeBtn.onclick = () => modal.remove();
+
+      header.append(title, closeBtn);
+
+      const seasonsBar = document.createElement('div');
+      seasonsBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;';
+
+      const epList = document.createElement('div');
+      epList.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
+
+      function renderSeason(seasonKey) {
+        epList.innerHTML = '';
+        Array.from(seasonsBar.children).forEach((btn) => {
+          const active = btn.dataset.season === seasonKey;
+          btn.style.background = active ? '#2563eb' : '#27272a';
+        });
+
+        const list = Array.isArray(episodesBySeason[seasonKey]) ? episodesBySeason[seasonKey] : [];
+        list.forEach((ep, idx) => {
+          const epNum = ep.episode_num || (idx + 1);
+          const ext = ep.container_extension || 'mp4';
+          const epUrl = `${baseUrl}/series/${encodeURIComponent(user)}/${encodeURIComponent(pass)}/${encodeURIComponent(ep.id)}.${encodeURIComponent(ext)}`;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = `Ep. ${epNum}${ep.title ? ` - ${ep.title}` : ''}`;
+          btn.style.cssText = 'text-align:left;padding:12px 14px;border:1px solid #3f3f46;border-radius:8px;background:#18181b;color:#fff;font-size:14px;cursor:pointer;';
+          btn.onclick = () => {
+            modal.remove();
+            playItem({
+              ...item,
+              type: 'movie',
+              name: `${item.name} - T${seasonKey} E${epNum}`,
+              url: epUrl
+            });
+          };
+          epList.appendChild(btn);
+        });
+      }
+
+      seasonKeys.forEach((sKey) => {
+        const sBtn = document.createElement('button');
+        sBtn.type = 'button';
+        sBtn.dataset.season = sKey;
+        sBtn.textContent = `Temporada ${sKey}`;
+        sBtn.style.cssText = 'padding:8px 12px;border:none;border-radius:8px;background:#27272a;color:#fff;font-weight:600;cursor:pointer;';
+        sBtn.onclick = () => renderSeason(sKey);
+        seasonsBar.appendChild(sBtn);
+      });
+
+      modal.append(header, seasonsBar, epList);
+      document.body.appendChild(modal);
+      renderSeason(seasonKeys[0]);
+      return;
+    } catch (e) {
+      alert('Não foi possível abrir os episódios desta série.');
+      return;
+    }
+  }
+
       }
 
       if (!streamUrl) return;
