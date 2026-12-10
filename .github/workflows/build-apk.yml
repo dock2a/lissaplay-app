@@ -32,7 +32,8 @@ jobs:
       - name: Aplicar logomarca como icone do app Android
         run: |
           ICON_FILE=""
-          for f in Icon.jpg icon.jpg Icon.png icon.png simbol simbol.jpg simbol.png; do
+                    for f in imag.jpg imag imag.png imag.jpeg Icon.jpg icon.jpg Icon.png icon.png; do
+
             if [ -f "$f" ]; then
               ICON_FILE="$f"
               break
