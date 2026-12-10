@@ -946,5 +946,353 @@
       document.getElementById('playerOverlay').classList.remove('open');
     }
   </script>
+  <style>
+  .lp-lock-btn {
+    background: rgba(0, 210, 255, 0.14);
+    color: #F8FAFC;
+    border: 1px solid rgba(0, 210, 255, 0.45);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .lp-lock-btn:hover,
+  .lp-lock-btn:focus {
+    background: rgba(0, 102, 255, 0.35);
+    border-color: #00D2FF;
+    outline: none;
+  }
+  .lp-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 17, 0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+  }
+  .lp-modal-backdrop.open {
+    display: flex;
+  }
+  .lp-modal-box {
+    width: 100%;
+    max-width: 420px;
+    max-height: 80vh;
+    overflow-y: auto;
+    background: #0B1224;
+    border: 1px solid rgba(0, 210, 255, 0.35);
+    border-radius: 14px;
+    padding: 18px;
+    color: #F8FAFC;
+  }
+  .lp-modal-title {
+    margin: 0 0 12px;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .lp-cat-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: #111C38;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  .lp-modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    justify-content: flex-end;
+  }
+  .lp-btn-secondary {
+    background: #111C38;
+    color: #94A3B8;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  .lp-btn-primary {
+    background: #0066FF;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>
+
+<div id="lp-categories-toolbar" style="padding: 8px 12px;">
+  <button type="button" id="lp-open-lock-modal" class="lp-lock-btn">
+    🔒 Bloquear categorias
+  </button>
+</div>
+
+<div id="lp-lock-modal" class="lp-modal-backdrop" role="dialog" aria-modal="true">
+  <div class="lp-modal-box">
+    <h3 class="lp-modal-title">Bloquear categorias</h3>
+    <div id="lp-category-checkbox-list"></div>
+    <div class="lp-modal-actions">
+      <button type="button" id="lp-close-lock-modal" class="lp-btn-secondary">Fechar</button>
+      <button type="button" id="lp-save-locked-categories" class="lp-btn-primary">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const CAT_KEY = "lissaplay_blocked_categories_v1";
+    const AUTH_KEY = "lissaplay_saved_login_v1";
+
+    function getBlockedCategories() {
+      try {
+        const raw = localStorage.getItem(CAT_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function setBlockedCategories(list) {
+      try {
+        localStorage.setItem(CAT_KEY, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function findCategoryElements() {
+      return Array.from(
+        document.querySelectorAll("[data-category], .category-item, .categoria-item, .category-btn")
+      );
+    }
+
+    function getCategoryName(el) {
+      return (el.getAttribute("data-category") || el.textContent || "").trim();
+    }
+
+    function applyBlockedCategories() {
+      const blocked = new Set(getBlockedCategories());
+      findCategoryElements().forEach((el) => {
+        const name = getCategoryName(el);
+        if (!name) return;
+        el.style.display = blocked.has(name) ? "none" : "";
+      });
+    }
+
+    function renderModalList() {
+      const container = document.getElementById("lp-category-checkbox-list");
+      if (!container) return;
+
+      const blocked = new Set(getBlockedCategories());
+      const foundNames = Array.from(
+        new Set(findCategoryElements().map(getCategoryName).filter(Boolean))
+      );
+
+      container.innerHTML = "";
+
+      if (foundNames.length === 0) {
+        const info = document.createElement("p");
+        info.style.cssText = "color:#94A3B8;font-size:13px;margin:0;";
+        info.textContent =
+          "Nenhuma categoria detectada automaticamente ainda. Digite os nomes separados por vírgula para bloquear:";
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.id = "lp-manual-cat-input";
+        input.placeholder = "Ex.: Filmes Adultos, Canais 24h...";
+        input.style.cssText =
+          "width:100%;padding:9px 10px;border-radius:8px;border:1px solid rgba(0,210,255,0.35);background:#050811;color:#F8FAFC;margin-top:8px;box-sizing:border-box;";
+        input.value = Array.from(blocked).join(", ");
+
+        container.appendChild(info);
+        container.appendChild(input);
+        return;
+      }
+
+      foundNames.forEach((catName) => {
+        const row = document.createElement("label");
+        row.className = "lp-cat-item";
+
+        const span = document.createElement("span");
+        span.textContent = catName;
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = catName;
+        checkbox.checked = blocked.has(catName);
+
+        row.appendChild(span);
+        row.appendChild(checkbox);
+        container.appendChild(row);
+      });
+    }
+
+    const openBtn = document.getElementById("lp-open-lock-modal");
+    const closeBtn = document.getElementById("lp-close-lock-modal");
+    const saveBtn = document.getElementById("lp-save-locked-categories");
+    const modal = document.getElementById("lp-lock-modal");
+
+    if (openBtn && modal) {
+      openBtn.addEventListener("click", () => {
+        renderModalList();
+        modal.classList.add("open");
+      });
+    }
+
+    if (closeBtn && modal) {
+      closeBtn.addEventListener("click", () => {
+        modal.classList.remove("open");
+      });
+    }
+
+    if (saveBtn && modal) {
+      saveBtn.addEventListener("click", () => {
+        const checkboxes = Array.from(
+          document.querySelectorAll("#lp-category-checkbox-list input[type='checkbox']")
+        );
+        const manualInput = document.getElementById("lp-manual-cat-input");
+
+        let nextBlocked = [];
+        if (checkboxes.length > 0) {
+          nextBlocked = checkboxes.filter((cb) => cb.checked).map((cb) => cb.value);
+        } else if (manualInput) {
+          nextBlocked = manualInput.value
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+        }
+
+        setBlockedCategories(nextBlocked);
+        applyBlockedCategories();
+        modal.classList.remove("open");
+      });
+    }
+
+    function getSavedAuth() {
+      try {
+        const raw = localStorage.getItem(AUTH_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveAuthData(data) {
+      try {
+        localStorage.setItem(AUTH_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function clearAuthData() {
+      try {
+        localStorage.removeItem(AUTH_KEY);
+      } catch (e) {}
+    }
+
+    function getLoginInputs() {
+      return Array.from(
+        document.querySelectorAll(
+          'input[type="text"], input[type="url"], input[type="password"], input:not([type])'
+        )
+      ).filter((el) => el.id !== "lp-manual-cat-input" && el.offsetParent !== null);
+    }
+
+    function findConnectButton() {
+      const buttons = Array.from(document.querySelectorAll("button, input[type='submit']"));
+      return buttons.find((btn) => {
+        const txt = (btn.textContent || btn.value || "").toLowerCase();
+        return (
+          txt.includes("entrar") ||
+          txt.includes("conectar") ||
+          txt.includes("carregar") ||
+          txt.includes("login") ||
+          txt.includes("acessar")
+        );
+      });
+    }
+
+    function bindSaveOnLogin() {
+      const btn = findConnectButton();
+      if (!btn || btn.dataset.lpAuthBound) return;
+      btn.dataset.lpAuthBound = "1";
+
+      const wrap = document.createElement("label");
+      wrap.style.cssText =
+        "display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13px;color:#94A3B8;cursor:pointer;";
+      const chk = document.createElement("input");
+      chk.type = "checkbox";
+      chk.id = "lp-remember-login";
+      chk.checked = true;
+      const span = document.createElement("span");
+      span.textContent = "Salvar dados da lista e entrar direto";
+      wrap.appendChild(chk);
+      wrap.appendChild(span);
+      btn.parentNode.insertBefore(wrap, btn);
+
+      btn.addEventListener("click", () => {
+        if (!chk.checked) {
+          clearAuthData();
+          return;
+        }
+        const inputs = getLoginInputs();
+        const values = inputs.map((inp) => ({
+          id: inp.id || "",
+          name: inp.name || "",
+          placeholder: inp.placeholder || "",
+          type: inp.type || "text",
+          value: inp.value || ""
+        }));
+        if (values.some((v) => v.value.trim() !== "")) {
+          saveAuthData({ fields: values, savedAt: Date.now() });
+        }
+      });
+    }
+
+    function tryAutoLogin() {
+      const saved = getSavedAuth();
+      if (!saved || !Array.isArray(saved.fields) || saved.fields.length === 0) return;
+
+      const inputs = getLoginInputs();
+      if (inputs.length === 0) return;
+
+      let filledCount = 0;
+      saved.fields.forEach((item, idx) => {
+        const target =
+          (item.id && document.getElementById(item.id)) ||
+          inputs.find((inp) => item.placeholder && inp.placeholder === item.placeholder) ||
+          inputs[idx];
+
+        if (target && item.value) {
+          target.value = item.value;
+          target.dispatchEvent(new Event("input", { bubbles: true }));
+          target.dispatchEvent(new Event("change", { bubbles: true }));
+          filledCount++;
+        }
+      });
+
+      if (filledCount > 0) {
+        const btn = findConnectButton();
+        if (btn) {
+          setTimeout(() => btn.click(), 250);
+        }
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      applyBlockedCategories();
+      bindSaveOnLogin();
+      setTimeout(tryAutoLogin, 300);
+    });
+    setTimeout(applyBlockedCategories, 600);
+  })();
+</script>
 </body>
 </html>
