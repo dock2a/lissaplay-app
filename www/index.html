@@ -457,6 +457,103 @@
       cursor: pointer;
     }
 
+
+    /* ===== Tela de login: slide de lançamentos ===== */
+    .hero { margin: 6px 0 16px; position: relative; }
+    .hero-label {
+      display:flex; align-items:center; gap:8px; margin:0 2px 10px;
+      font-size:12px; font-weight:800; letter-spacing:1.4px; color:var(--cyan-neon);
+    }
+    .hero-label::before { content:""; width:7px; height:7px; border-radius:50%; background:#FF3B5C; box-shadow:0 0 10px #FF3B5C; }
+    .hero-track {
+      display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none;
+      border-radius:18px; border:1px solid var(--border-glow);
+      box-shadow:0 12px 40px rgba(0,0,0,.65), 0 0 24px rgba(0,210,255,.12);
+    }
+    .hero-track::-webkit-scrollbar { display:none; }
+    .hero-slide {
+      position:relative; flex:0 0 100%; scroll-snap-align:center; height:216px; overflow:hidden;
+      padding:14px 14px 12px; background:#0B1224; display:flex; flex-direction:column; gap:10px;
+    }
+    .hero-bg {
+      position:absolute; inset:-24px; background-size:cover; background-position:center;
+      filter:blur(26px) brightness(.5) saturate(1.4); transform:scale(1.15);
+    }
+    .hero-slide::after {
+      content:""; position:absolute; inset:0;
+      background:linear-gradient(180deg, rgba(5,8,17,.55) 0%, rgba(5,8,17,.2) 100%);
+    }
+    .hero-cat {
+      position:relative; z-index:1; align-self:flex-start; padding:4px 10px; border-radius:999px;
+      font-size:11px; font-weight:800; letter-spacing:1.2px; color:#030712;
+      background:linear-gradient(90deg,var(--blue-royal),var(--cyan-neon));
+    }
+    .hero-row { position:relative; z-index:1; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; flex:1; min-height:0; }
+    .hero-card { min-width:0; display:flex; flex-direction:column; gap:5px; }
+    .hero-cover {
+      flex:1; min-height:0; width:100%; object-fit:cover; border-radius:10px; background:#111C38;
+      border:1px solid rgba(255,255,255,.16); box-shadow:0 8px 20px rgba(0,0,0,.6);
+    }
+    .hero-cover.logo { object-fit:contain; padding:10px; background:rgba(255,255,255,.1); }
+    .hero-name { font-size:11px; font-weight:600; color:#E2E8F0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 6px rgba(0,0,0,.9); }
+    .hero-dots { display:flex; justify-content:center; gap:6px; margin-top:10px; }
+    .hero-dot { width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,.25); transition:all .25s; }
+    .hero-dot.on { width:22px; border-radius:6px; background:linear-gradient(90deg,var(--blue-royal),var(--cyan-neon)); }
+
+    .login-card { margin-top: 16px; }
+    .pass-wrap { position:relative; }
+    .pass-wrap .form-input { padding-right:48px; }
+    .pass-eye {
+      position:absolute; right:6px; top:50%; transform:translateY(-50%);
+      background:none; border:none; font-size:18px; padding:8px 10px; cursor:pointer; color:var(--text-muted);
+    }
+    .remember-row {
+      display:flex; align-items:center; gap:10px; margin:12px 2px 4px; font-size:13px; color:var(--text-muted); cursor:pointer;
+    }
+    .remember-row input { width:20px; height:20px; accent-color:var(--blue-royal); flex:0 0 auto; }
+    .forget-btn {
+      display:block; margin:10px auto 0; background:none; border:none; color:var(--text-muted);
+      font-size:12px; text-decoration:underline; cursor:pointer;
+    }
+
+
+    /* ===== Vitrine estilo streaming (tela de login) ===== */
+    .showcase {
+      position:relative; height:290px; margin:6px 0 0; border-radius:20px; overflow:hidden;
+      border:1px solid var(--border-glow); background:#070C1A;
+      box-shadow:0 14px 44px rgba(0,0,0,.7), 0 0 30px rgba(0,210,255,.14);
+    }
+    .wall { position:absolute; inset:-40px -30px; display:flex; flex-direction:column; gap:8px; transform:rotate(-6deg) scale(1.1); opacity:.95; }
+    .wall-row { display:flex; gap:8px; width:max-content; }
+    .wall-row.r1 { animation:wallL 55s linear infinite; }
+    .wall-row.r2 { animation:wallR 65s linear infinite; margin-left:-60px; }
+    @keyframes wallL { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+    @keyframes wallR { from { transform:translateX(-50%); } to { transform:translateX(0); } }
+    .wall-tile {
+      flex:0 0 auto; width:74px; height:111px; border-radius:9px; object-fit:cover; background:#111C38;
+      box-shadow:0 6px 16px rgba(0,0,0,.6); border:1px solid rgba(255,255,255,.12);
+    }
+    .wall-tile.deco {
+      display:flex; align-items:center; justify-content:center; font-size:34px;
+      background:linear-gradient(145deg, var(--c1), var(--c2)); border:1px solid rgba(255,255,255,.15);
+    }
+    .showcase::after {
+      content:""; position:absolute; inset:0; pointer-events:none;
+      background:
+        linear-gradient(180deg, rgba(5,8,17,.35) 0%, rgba(5,8,17,.55) 45%, rgba(5,8,17,.97) 92%),
+        radial-gradient(120% 80% at 50% 100%, rgba(0,102,255,.28), transparent 60%);
+    }
+    .showcase-text { position:absolute; left:0; right:0; bottom:0; z-index:2; padding:0 18px 16px; text-align:center; }
+    .sc-title { font-size:24px; font-weight:800; line-height:1.15; text-shadow:0 3px 14px rgba(0,0,0,.9); }
+    .sc-title b { background:linear-gradient(90deg,#0088FF,#00E5FF); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .sc-sub { margin-top:6px; font-size:13px; color:#CBD5E1; }
+    .sc-chips { display:flex; justify-content:center; gap:5px; margin-top:12px; flex-wrap:nowrap; }
+    .sc-chip {
+      padding:6px 8px; border-radius:999px; font-size:11px; white-space:nowrap; font-weight:700; color:#E2E8F0;
+      background:rgba(255,255,255,.09); border:1px solid rgba(0,210,255,.35); backdrop-filter:blur(6px);
+    }
+    @media (prefers-reduced-motion: reduce) { .wall-row { animation:none !important; } }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -478,7 +575,22 @@
   </header>
 
   <main class="container">
-    <section id="loginSection" class="login-card">
+    <div class="hero hidden" id="heroSlider">
+      <div class="hero-label" id="heroLabel">LANÇAMENTOS</div>
+      <div class="hero-track" id="heroTrack"></div>
+      <div class="hero-dots" id="heroDots"></div>
+    </div>
+
+    <section id="loginSection">
+    <div class="showcase" id="showcase">
+      <div class="wall" id="wall"><div class="wall-row r1" id="wallR1"></div><div class="wall-row r2" id="wallR2"></div></div>
+      <div class="showcase-text">
+        <div class="sc-title">Tudo para assistir<br/>em um só <b>lugar</b></div>
+        <div class="sc-sub">Entre com a sua lista e comece a assistir</div>
+        <div class="sc-chips"><span class="sc-chip">📺 Ao vivo</span><span class="sc-chip">🎬 Filmes</span><span class="sc-chip">🎞️ Séries</span><span class="sc-chip">🧸 Infantil</span></div>
+      </div>
+    </div>
+    <div class="login-card">
       <h2 style="font-size:18px;margin-bottom:4px;">Conectar Lista IPTV Real</h2>
       <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">Carregue todos os seus canais ao vivo, filmes e séries sem limites.</p>
 
@@ -503,7 +615,10 @@
         </div>
         <div class="form-group">
           <label>Senha</label>
-          <input type="password" id="xtPass" class="form-input" placeholder="Sua senha Xtream" />
+          <div class="pass-wrap">
+            <input type="password" id="xtPass" class="form-input" placeholder="Sua senha Xtream" />
+            <button type="button" class="pass-eye" aria-label="Mostrar senha" onclick="togglePass()">👁</button>
+          </div>
         </div>
         <button class="primary-btn" onclick="connectXtream()">Conectar Xtream Codes</button>
       </div>
@@ -524,7 +639,14 @@
         <button class="primary-btn" onclick="connectM3uFile()">Importar Arquivo Completo</button>
       </div>
 
+      <label class="remember-row" id="rememberRow">
+        <input type="checkbox" id="rememberLogin" checked />
+        <span>Salvar login e senha neste aparelho e entrar direto</span>
+      </label>
+      <button type="button" class="forget-btn hidden" id="forgetBtn" onclick="forgetLogin()">Esquecer dados salvos</button>
+
       <div id="loginStatus" class="status-box"></div>
+    </div>
     </section>
 
     <section id="appDashboard" class="hidden">
@@ -603,6 +725,7 @@
       document.getElementById('formXtream').classList.toggle('hidden', tab !== 'xtream');
       document.getElementById('formM3uUrl').classList.toggle('hidden', tab !== 'm3uurl');
       document.getElementById('formM3uFile').classList.toggle('hidden', tab !== 'm3ufile');
+      document.getElementById('rememberRow').classList.toggle('hidden', tab === 'm3ufile');
     }
 
     function openLoginModal() {
@@ -627,6 +750,7 @@
         return;
       }
 
+      lastLogin = { mode: 'xtream', base, user, pass, name };
       setStatus('Conectando ao servidor Xtream e baixando toda a lista...', 'loading');
 
       try {
@@ -665,6 +789,8 @@
           name: item.name || 'Filme',
           category: vodCatMap[String(item.category_id)] || 'Filmes',
           logo: item.stream_icon || '',
+          added: Number(item.added) || 0,
+          rating: item.rating || '',
           url: `${base}/movie/${encodeURIComponent(user)}/${encodeURIComponent(pass)}/${item.stream_id}.${item.container_extension || 'mp4'}`
         }));
 
@@ -675,6 +801,8 @@
           name: item.name || 'Série',
           category: seriesCatMap[String(item.category_id)] || 'Séries',
           logo: item.cover || '',
+          added: Number(item.last_modified) || 0,
+          rating: item.rating || '',
           xtBase: base,
           xtUser: user,
           xtPass: pass
@@ -692,6 +820,7 @@
         setStatus('Cole o link completo da sua lista M3U.', 'error');
         return;
       }
+      lastLogin = { mode: 'm3u', url };
       setStatus('Baixando e processando lista M3U completa...', 'loading');
       try {
         const res = await fetch(url);
@@ -709,6 +838,7 @@
         setStatus('Selecione um arquivo .m3u ou .m3u8 primeiro.', 'error');
         return;
       }
+      lastLogin = null;
       setStatus('Lendo arquivo completo...', 'loading');
       const reader = new FileReader();
       reader.onload = e => parseM3UContent(e.target.result, input.files[0].name);
@@ -777,6 +907,9 @@
       document.getElementById('countSeries').textContent = `${catalog.series.length} séries`;
       document.getElementById('countKids').textContent = `${kidsCount} títulos`;
       document.getElementById('connSubtitle').textContent = `${sourceName} • ${total} itens carregados`;
+
+      persistLogin();
+      cacheLaunches();
 
       document.getElementById('loginStatus').className = 'status-box';
       document.getElementById('loginSection').classList.add('hidden');
@@ -1015,6 +1148,224 @@
       }
     }
 
+
+    /* ===== Login salvo + slide de lançamentos ===== */
+    const LOGIN_KEY = 'lissaplay_login_v2';
+    const LAUNCH_KEY = 'lissaplay_launches_v2';
+    // Opcional: chave gratuita do TMDB (themoviedb.org) para mostrar lançamentos reais já na 1ª abertura.
+    const TMDB_KEY = '';
+    let lastLogin = null;
+
+    function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+    function togglePass() {
+      const el = document.getElementById('xtPass');
+      el.type = el.type === 'password' ? 'text' : 'password';
+    }
+
+    function persistLogin() {
+      const remember = document.getElementById('rememberLogin');
+      if (lastLogin && remember && remember.checked) lsSet(LOGIN_KEY, lastLogin);
+      else if (remember && !remember.checked) lsDel(LOGIN_KEY);
+    }
+
+    function forgetLogin() {
+      lsDel(LOGIN_KEY);
+      ['xtUrl', 'xtUser', 'xtPass', 'm3uLinkInput'].forEach(id => { document.getElementById(id).value = ''; });
+      document.getElementById('forgetBtn').classList.add('hidden');
+      setStatus('Dados salvos apagados deste aparelho.', 'loading');
+    }
+
+    const KIDS_RE = /infantil|kids|desenho|disney|nick|cartoon|baby|turma|gloob|discovery kids/i;
+    const okImg = u => typeof u === 'string' && /^https?:\/\//i.test(u);
+
+    function buildGroups() {
+      const take = (arr, n, sorted) => {
+        let l = arr.filter(i => okImg(i.logo));
+        if (sorted) l = l.sort((a, b) => (b.added || 0) - (a.added || 0));
+        else l = l.sort(() => Math.random() - 0.5);
+        return l.slice(0, n).map(i => ({ name: i.name, logo: i.logo }));
+      };
+      const kidsPool = [...catalog.movies, ...catalog.series].filter(i => KIDS_RE.test(i.category + ' ' + i.name));
+      return {
+        movies: take(catalog.movies, 6, true),
+        series: take(catalog.series, 6, true),
+        live: take(catalog.live, 3, false),
+        kids: take(kidsPool, 3, true)
+      };
+    }
+
+    function cacheLaunches() {
+      const g = buildGroups();
+      if (g.movies.length + g.series.length + g.live.length + g.kids.length) {
+        lsSet(LAUNCH_KEY, g);
+        buildHero(g);
+        buildWall(flattenGroups(g));
+      }
+    }
+
+    async function fetchTmdb() {
+      if (!TMDB_KEY) return null;
+      const img = p => 'https://image.tmdb.org/t/p/w342' + p;
+      const get = async path => {
+        try { const r = await fetch(`https://api.themoviedb.org/3${path}${path.includes('?') ? '&' : '?'}language=pt-BR&api_key=${TMDB_KEY}`); return (await r.json()).results || []; }
+        catch (e) { return []; }
+      };
+      const [mv, sr, kd] = await Promise.all([
+        get('/movie/now_playing?region=BR'),
+        get('/trending/tv/week'),
+        get('/discover/movie?with_genres=16,10751&sort_by=popularity.desc')
+      ]);
+      const m = (arr, n) => arr.filter(x => x.poster_path).slice(0, n).map(x => ({ name: x.title || x.name, logo: img(x.poster_path) }));
+      return { movies: m(mv, 6), series: m(sr, 6), live: [], kids: m(kd, 3) };
+    }
+
+    function buildHero(g) {
+      const wrap = document.getElementById('heroSlider');
+      const track = document.getElementById('heroTrack');
+      const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const chunk = (arr, n) => { const o = []; for (let i = 0; i < arr.length; i += n) o.push(arr.slice(i, i + n)); return o; };
+      const cats = [
+        ['🎬 FILMES', chunk(g.movies || [], 3), false],
+        ['🎞️ SÉRIES', chunk(g.series || [], 3), false],
+        ['📺 AO VIVO', chunk(g.live || [], 3), true],
+        ['🧸 INFANTIL', chunk(g.kids || [], 3), false]
+      ];
+      // intercala: filmes, séries, ao vivo, infantil, filmes 2, séries 2
+      const slides = [];
+      for (let round = 0; round < 2; round++) {
+        cats.forEach(c => { if (c[1][round] && c[1][round].length >= 2) slides.push([c[0], c[1][round], c[2]]); });
+      }
+      if (!slides.length) { wrap.classList.add('hidden'); track.innerHTML = ''; return; }
+      wrap.classList.remove('hidden');
+      track.innerHTML = slides.map(([cat, items, isLogo]) => `
+        <div class="hero-slide">
+          <div class="hero-bg" style="background-image:url('${esc(items[0].logo)}')"></div>
+          <span class="hero-cat">${cat}</span>
+          <div class="hero-row">${items.map(m => `
+            <div class="hero-card">
+              <img class="hero-cover${isLogo ? ' logo' : ''}" src="${esc(m.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />
+              <div class="hero-name">${esc(m.name)}</div>
+            </div>`).join('')}</div>
+        </div>`).join('');
+      track.scrollLeft = 0;
+      heroRefreshDots();
+    }
+
+    function heroRefreshDots() {
+      const track = document.getElementById('heroTrack');
+      const dots = document.getElementById('heroDots');
+      const n = track.children.length;
+      dots.innerHTML = Array.from({ length: n }, () => '<span class="hero-dot"></span>').join('');
+      heroMarkDot();
+    }
+
+    function heroMarkDot() {
+      const track = document.getElementById('heroTrack');
+      const i = Math.round(track.scrollLeft / Math.max(track.clientWidth, 1));
+      Array.from(document.getElementById('heroDots').children).forEach((d, k) => d.classList.toggle('on', k === i));
+    }
+
+    function startHero() {
+      const track = document.getElementById('heroTrack');
+      track.addEventListener('scroll', heroMarkDot, { passive: true });
+      let pause = 0;
+      ['touchstart', 'pointerdown', 'wheel'].forEach(ev => track.addEventListener(ev, () => { pause = Date.now() + 8000; }, { passive: true }));
+      setInterval(() => {
+        if (Date.now() < pause || track.children.length < 2) return;
+        const i = Math.round(track.scrollLeft / track.clientWidth);
+        const next = (i + 1) % track.children.length;
+        track.scrollTo({ left: next * track.clientWidth, behavior: 'smooth' });
+      }, 4000);
+    }
+
+
+    /* ===== Vitrine (parede de capas) ===== */
+    const WALL_KEY = 'lissaplay_wall_v1';
+
+    function buildWall(items) {
+      const r1 = document.getElementById('wallR1'), r2 = document.getElementById('wallR2');
+      if (!r1 || !r2) return;
+      const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      let tiles;
+      const imgs = (items || []).filter(i => okImg(i.logo));
+      if (imgs.length >= 4) {
+        const a = imgs.slice().sort(() => Math.random() - .5);
+        while (a.length < 18) a.push(...a);          // garante fileira longa
+        const t = a.slice(0, 36).map(i => `<img class="wall-tile" src="${esc(i.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`);
+        tiles = [t.slice(0, 18), t.slice(18, 36)];
+      } else {
+        const pal = [['#0066FF', '#00D2FF'], ['#7c3aed', '#2563eb'], ['#e11d48', '#f59e0b'], ['#0891b2', '#16a34a'], ['#db2777', '#7c3aed']];
+        const ic = ['📺', '🎬', '🎞️', '🧸', '⚽', '🍿', '🎭', '🌎'];
+        const d = n => Array.from({ length: 18 }, (_, k) => { const c = pal[(k + n) % pal.length]; return `<div class="wall-tile deco" style="--c1:${c[0]};--c2:${c[1]}">${ic[(k * 3 + n) % ic.length]}</div>`; });
+        tiles = [d(0), d(2)];
+      }
+      r1.innerHTML = tiles[0].join('') + tiles[0].join('');
+      r2.innerHTML = tiles[1].join('') + tiles[1].join('');
+    }
+
+    function flattenGroups(g) { return g ? [...(g.movies || []), ...(g.series || []), ...(g.kids || []), ...(g.live || [])] : []; }
+
+    // Fontes online de capas (funcionam já na 1ª abertura). Falhando, a vitrine usa o visual decorativo.
+    async function fetchOnlineCovers() {
+      const out = [];
+      if (TMDB_KEY) {
+        const t = await fetchTmdb();
+        if (t) out.push(...flattenGroups(t));
+      }
+      if (out.length < 8) {
+        const feeds = ['topmovies', 'toptvseasons'];
+        await Promise.all(feeds.map(async f => {
+          try {
+            const r = await fetch(`https://itunes.apple.com/br/rss/${f}/limit=15/json`);
+            const j = await r.json();
+            (j.feed && j.feed.entry || []).forEach(e => {
+              const im = (e['im:image'] || []).slice(-1)[0];
+              if (im && im.label) out.push({ name: e['im:name'] && e['im:name'].label || '', logo: im.label.replace(/\d+x\d+bb/, '340x500bb') });
+            });
+          } catch (e) {}
+        }));
+      }
+      return out;
+    }
+
+    async function initWall() {
+      const g = lsGet(LAUNCH_KEY);
+      if (g && !Array.isArray(g) && flattenGroups(g).length >= 4) { buildWall(flattenGroups(g)); return; }
+      const w = lsGet(WALL_KEY);
+      if (w && w.items && w.items.length >= 4 && Date.now() - w.t < 86400000) { buildWall(w.items); return; }
+      buildWall([]);                               // visual decorativo enquanto busca
+      const items = await fetchOnlineCovers();
+      if (items.length >= 4) { lsSet(WALL_KEY, { t: Date.now(), items }); buildWall(items); }
+    }
+
+    async function initLoginScreen() {
+      initWall();
+      const cached = lsGet(LAUNCH_KEY);
+      if (cached && !Array.isArray(cached)) buildHero(cached);
+      startHero();
+
+      const saved = lsGet(LOGIN_KEY);
+      if (!saved) return;
+      document.getElementById('forgetBtn').classList.remove('hidden');
+      if (saved.mode === 'xtream') {
+        document.getElementById('xtName').value = saved.name || 'LissaPlay TV';
+        document.getElementById('xtUrl').value = saved.base || '';
+        document.getElementById('xtUser').value = saved.user || '';
+        document.getElementById('xtPass').value = saved.pass || '';
+        setStatus('Entrando automaticamente...', 'loading');
+        connectXtream();
+      } else if (saved.mode === 'm3u') {
+        switchLoginTab('m3uurl');
+        document.getElementById('m3uLinkInput').value = saved.url || '';
+        setStatus('Entrando automaticamente...', 'loading');
+        connectM3uUrl();
+      }
+    }
+    window.addEventListener('DOMContentLoaded', initLoginScreen);
+
     function closePlayer() {
       const video = document.getElementById('videoEl');
       video.pause();
@@ -1130,7 +1481,6 @@
 <script>
   (function () {
     const CAT_KEY = "lissaplay_blocked_categories_v1";
-    const AUTH_KEY = "lissaplay_saved_login_v1";
 
     function getBlockedCategories() {
       try {
@@ -1256,120 +1606,8 @@
       });
     }
 
-    function getSavedAuth() {
-      try {
-        const raw = localStorage.getItem(AUTH_KEY);
-        return raw ? JSON.parse(raw) : null;
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function saveAuthData(data) {
-      try {
-        localStorage.setItem(AUTH_KEY, JSON.stringify(data));
-      } catch (e) {}
-    }
-
-    function clearAuthData() {
-      try {
-        localStorage.removeItem(AUTH_KEY);
-      } catch (e) {}
-    }
-
-    function getLoginInputs() {
-      return Array.from(
-        document.querySelectorAll(
-          'input[type="text"], input[type="url"], input[type="password"], input:not([type])'
-        )
-      ).filter((el) => el.id !== "lp-manual-cat-input" && el.offsetParent !== null);
-    }
-
-    function findConnectButton() {
-      const buttons = Array.from(document.querySelectorAll("button, input[type='submit']"));
-      return buttons.find((btn) => {
-        const txt = (btn.textContent || btn.value || "").toLowerCase();
-        return (
-          txt.includes("entrar") ||
-          txt.includes("conectar") ||
-          txt.includes("carregar") ||
-          txt.includes("login") ||
-          txt.includes("acessar")
-        );
-      });
-    }
-
-    function bindSaveOnLogin() {
-      const btn = findConnectButton();
-      if (!btn || btn.dataset.lpAuthBound) return;
-      btn.dataset.lpAuthBound = "1";
-
-      const wrap = document.createElement("label");
-      wrap.style.cssText =
-        "display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13px;color:#94A3B8;cursor:pointer;";
-      const chk = document.createElement("input");
-      chk.type = "checkbox";
-      chk.id = "lp-remember-login";
-      chk.checked = true;
-      const span = document.createElement("span");
-      span.textContent = "Salvar dados da lista e entrar direto";
-      wrap.appendChild(chk);
-      wrap.appendChild(span);
-      btn.parentNode.insertBefore(wrap, btn);
-
-      btn.addEventListener("click", () => {
-        if (!chk.checked) {
-          clearAuthData();
-          return;
-        }
-        const inputs = getLoginInputs();
-        const values = inputs.map((inp) => ({
-          id: inp.id || "",
-          name: inp.name || "",
-          placeholder: inp.placeholder || "",
-          type: inp.type || "text",
-          value: inp.value || ""
-        }));
-        if (values.some((v) => v.value.trim() !== "")) {
-          saveAuthData({ fields: values, savedAt: Date.now() });
-        }
-      });
-    }
-
-    function tryAutoLogin() {
-      const saved = getSavedAuth();
-      if (!saved || !Array.isArray(saved.fields) || saved.fields.length === 0) return;
-
-      const inputs = getLoginInputs();
-      if (inputs.length === 0) return;
-
-      let filledCount = 0;
-      saved.fields.forEach((item, idx) => {
-        const target =
-          (item.id && document.getElementById(item.id)) ||
-          inputs.find((inp) => item.placeholder && inp.placeholder === item.placeholder) ||
-          inputs[idx];
-
-        if (target && item.value) {
-          target.value = item.value;
-          target.dispatchEvent(new Event("input", { bubbles: true }));
-          target.dispatchEvent(new Event("change", { bubbles: true }));
-          filledCount++;
-        }
-      });
-
-      if (filledCount > 0) {
-        const btn = findConnectButton();
-        if (btn) {
-          setTimeout(() => btn.click(), 250);
-        }
-      }
-    }
-
     window.addEventListener("DOMContentLoaded", () => {
       applyBlockedCategories();
-      bindSaveOnLogin();
-      setTimeout(tryAutoLogin, 300);
     });
     setTimeout(applyBlockedCategories, 600);
   })();
