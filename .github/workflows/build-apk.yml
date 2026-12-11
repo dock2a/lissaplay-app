@@ -1,4 +1,4 @@
-name: Gerar APK LissaPlay
+name: Gerar APK Lissa Tv
 
 on:
   push:
@@ -24,6 +24,10 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Definir nome do app como Lissa Tv
+        run: |
+          sed -i 's/"appName": *"[^"]*"/"appName": "Lissa Tv"/' capacitor.config.json
+
       - name: Instalar Capacitor e gerar projeto Android
         run: |
           npm install
@@ -32,8 +36,7 @@ jobs:
       - name: Aplicar logomarca como icone do app Android
         run: |
           ICON_FILE=""
-                    for f in imag.jpg imag imag.png imag.jpeg Icon.jpg icon.jpg Icon.png icon.png; do
-
+          for f in imag.jpg imag.png imag.jpeg Icon.jpg icon.jpg Icon.png icon.png; do
             if [ -f "$f" ]; then
               ICON_FILE="$f"
               break
@@ -42,23 +45,16 @@ jobs:
           if [ -n "$ICON_FILE" ]; then
             sudo apt-get update -y && sudo apt-get install -y imagemagick || true
             if command -v convert >/dev/null 2>&1; then
-              for dir in android/app/src/main/res/mipmap-*; do
-                case "$dir" in
-                  *anydpi*)
-                    rm -f "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
-                    continue
-                    ;;
-                  *mdpi) size="48x48" ;;
-                  *hdpi) size="72x72" ;;
-                  *xhdpi) size="96x96" ;;
-                  *xxhdpi) size="144x144" ;;
-                  *xxxhdpi) size="192x192" ;;
-                  *) size="192x192" ;;
-                esac
-                convert "$ICON_FILE" -resize "$size" "$dir/ic_launcher.png" || true
-                convert "$ICON_FILE" -resize "$size" "$dir/ic_launcher_round.png" || true
-                convert "$ICON_FILE" -resize "$size" "$dir/ic_launcher_foreground.png" || true
+              RES="android/app/src/main/res"
+              for spec in mdpi:48:108:71 hdpi:72:162:107 xhdpi:96:216:143 xxhdpi:144:324:214 xxxhdpi:192:432:285; do
+                IFS=: read d s fg inner <<< "$spec"
+                dir="$RES/mipmap-$d"
+                mkdir -p "$dir"
+                convert "$ICON_FILE" -resize ${s}x${s} "$dir/ic_launcher.png"
+                convert "$ICON_FILE" -resize ${s}x${s} "$dir/ic_launcher_round.png"
+                convert "$ICON_FILE" -resize ${inner}x${inner} -background "#0B0512" -gravity center -extent ${fg}x${fg} "$dir/ic_launcher_foreground.png"
               done
+              printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0B0512</color>\n</resources>\n' > "$RES/values/ic_launcher_background.xml"
             fi
           fi
 
@@ -78,5 +74,5 @@ jobs:
       - name: Disponibilizar APK para Download
         uses: actions/upload-artifact@v4
         with:
-          name: LissaPlay-IPTV-APK
+          name: LissaTv-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
