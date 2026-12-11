@@ -1,0 +1,124 @@
+name: Gerar Lissa Tv para Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'www/**'
+      - 'imag.jpg'
+      - '.github/workflows/build-windows.yml'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Baixar codigo do repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Montar o projeto do programa Windows
+        run: |
+          mkdir -p desktop/build
+          cp -r www desktop/www
+          cat > desktop/package.json <<'EOF_PKG'
+          {
+            "name": "lissa-tv-desktop",
+            "version": "1.0.0",
+            "description": "Lissa Tv para Windows",
+            "main": "main.js",
+            "author": "Lissa Tv",
+            "devDependencies": {
+              "electron": "33.2.0",
+              "electron-builder": "25.1.8"
+            },
+            "build": {
+              "appId": "com.lissatv.desktop",
+              "productName": "Lissa Tv",
+              "files": ["main.js", "www/**/*", "build/icon.png"],
+              "directories": { "output": "dist" },
+              "win": { "icon": "build/icon.png", "target": ["nsis", "portable"] },
+              "nsis": {
+                "artifactName": "LissaTv-Instalador.exe",
+                "oneClick": false,
+                "allowToChangeInstallationDirectory": true,
+                "createDesktopShortcut": true,
+                "createStartMenuShortcut": true
+              },
+              "portable": { "artifactName": "LissaTv-Portatil.exe" }
+            }
+          }
+          EOF_PKG
+          cat > desktop/main.js <<'EOF_MAIN'
+          const { app, BrowserWindow, Menu, shell } = require('electron');
+          const path = require('path');
+
+          app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
+          function createWindow() {
+            const win = new BrowserWindow({
+              width: 1280,
+              height: 760,
+              minWidth: 420,
+              minHeight: 600,
+              title: 'Lissa Tv',
+              backgroundColor: '#050811',
+              autoHideMenuBar: true,
+              icon: path.join(__dirname, 'build', 'icon.png'),
+              webPreferences: {
+                webSecurity: false,
+                allowRunningInsecureContent: true,
+                contextIsolation: true,
+                nodeIntegration: false
+              }
+            });
+            Menu.setApplicationMenu(null);
+            win.webContents.on('before-input-event', (event, input) => {
+              if (input.type !== 'keyDown') return;
+              if (input.key === 'F11') {
+                win.setFullScreen(!win.isFullScreen());
+                event.preventDefault();
+              } else if (input.key === 'Escape' && win.isFullScreen()) {
+                win.setFullScreen(false);
+              }
+            });
+            win.webContents.setWindowOpenHandler(({ url }) => {
+              shell.openExternal(url);
+              return { action: 'deny' };
+            });
+            win.loadFile(path.join(__dirname, 'www', 'index.html'));
+          }
+
+          app.whenReady().then(createWindow);
+          app.on('window-all-closed', () => app.quit());
+          EOF_MAIN
+
+      - name: Converter a logomarca em icone do programa
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $img = [System.Drawing.Image]::FromFile((Resolve-Path "imag.jpg").Path)
+          $img.Save((Join-Path (Get-Location).Path "desktop/build/icon.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+          $img.Dispose()
+
+      - name: Gerar instalador e versao portatil (.exe)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          cd desktop
+          npm install
+          npx electron-builder --win --publish never
+
+      - name: Disponibilizar programa Windows para Download
+        uses: actions/upload-artifact@v4
+        with:
+          name: LissaTv-Windows
+          path: desktop/dist/*.exe
