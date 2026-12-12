@@ -264,6 +264,19 @@
     }
 
     .category-pills::-webkit-scrollbar { display: none; }
+    .category-pills { user-select: none; -webkit-user-select: none; scroll-behavior: smooth; }
+    .pills-wrap { position: relative; }
+    .pills-arrow {
+      position: absolute; top: 0; z-index: 5; width: 40px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; padding: 0 0 4px;
+      font-size: 30px; line-height: 1; font-weight: 700; color: var(--cyan-neon); cursor: pointer;
+      background: rgba(8,14,34,.96); border: 1.5px solid var(--cyan-neon);
+      box-shadow: 0 0 0 10px rgba(5,8,17,.85), 0 0 16px rgba(0,210,255,.55);
+    }
+    .pills-arrow.left { left: 2px; }
+    .pills-arrow.right { right: 2px; }
+    .pills-arrow:hover, .pills-arrow:focus-visible { background: linear-gradient(135deg, var(--blue-royal), var(--cyan-neon)); color: #031018; outline: none; }
+    .pills-arrow.hidden { display: none !important; }
 
     .pill {
       background: var(--bg-card);
@@ -642,7 +655,15 @@
     .logo-tv svg { width:100%; height:100%; display:block; }
     .logo-text .tv { background:linear-gradient(90deg,#FFB347,#FF4D6D 55%,#B83CFF); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
     .hidden { display: none !important; }
-  </style>
+  
+    .cat-action-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0 12px; padding:10px 12px; border-radius:12px; background:var(--bg-elevated); border:1px solid var(--border-glow); }
+    .cat-bar-name { font-weight:700; font-size:14px; color:var(--cyan-neon); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .cat-bar-block { flex:0 0 auto; padding:8px 12px; border-radius:10px; border:1px solid rgba(255,59,92,.6); background:rgba(255,59,92,.12); color:#FF8CA0; font-weight:700; font-size:13px; cursor:pointer; }
+    .cat-bar-block:hover, .cat-bar-block:focus-visible { background:rgba(255,59,92,.3); outline:none; }
+    #lpToast { position:fixed; left:50%; bottom:22px; transform:translate(-50%,30px); opacity:0; pointer-events:none; z-index:10000; display:flex; align-items:center; gap:12px; padding:11px 16px; border-radius:12px; background:#0B1224; border:1px solid rgba(0,210,255,.4); color:#F8FAFC; font-size:13px; transition:all .25s; }
+    #lpToast.show { opacity:1; transform:translate(-50%,0); pointer-events:auto; }
+    #lpToast button { background:none; border:none; color:var(--cyan-neon); font-weight:700; cursor:pointer; }
+</style>
 </head>
 <body>
 
@@ -817,7 +838,12 @@
         <input type="search" id="searchInput" class="form-input" placeholder="Buscar canal, filme ou série na sua lista..." oninput="resetAndRender()" />
       </div>
 
-      <div id="categoryPills" class="category-pills"></div>
+      <div class="pills-wrap">
+        <button type="button" class="pills-arrow left hidden" id="pillsLeft" aria-label="Categorias anteriores" onclick="scrollPills(-1)">&#8249;</button>
+        <div id="categoryPills" class="category-pills"></div>
+        <button type="button" class="pills-arrow right hidden" id="pillsRight" aria-label="Próximas categorias" onclick="scrollPills(1)">&#8250;</button>
+      </div>
+      <div id="catActionBar" class="cat-action-bar hidden"></div>
       <div id="mediaGrid" class="media-grid"></div>
       <button id="loadMoreBtn" class="load-more-btn hidden" onclick="loadMoreItems()">Carregar mais itens (+60)</button>
     </section>
@@ -848,6 +874,14 @@
     let currentSection = 'live';
     let currentCategory = 'ALL';
     let visibleLimit = 60;
+    const KIDS_ALL_RE = /infantil|kids|crian[cç]|desenho|anima[cç][aã]o|disney|nick|cartoon|baby|turma|gloob|discovery kids|cartoonito|peppa|patrulha|mickey|pixar|dreamworks/i;
+    const BLOCK_KEY = 'lissaplay_blocked_categories_v1';
+    function getBlocked() { try { const a = JSON.parse(localStorage.getItem(BLOCK_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    function setBlocked(a) { try { localStorage.setItem(BLOCK_KEY, JSON.stringify(a)); } catch (e) {} }
+    function escHtml(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    let renderList = [];
+    let renderedCount = 0;
+    const CHUNK = 60;
     let hlsInstance = null;
 
     function switchLoginTab(tab) {
@@ -1031,7 +1065,7 @@
       }
 
       const kidsCount = [...catalog.live, ...catalog.movies, ...catalog.series].filter(i =>
-        /infantil|kids|desenho|disney|nick|cartoon/i.test(i.category + ' ' + i.name)
+        KIDS_ALL_RE.test((i.category||'') + ' ' + (i.name||''))
       ).length;
 
       document.getElementById('countLive').textContent = `${catalog.live.length} canais`;
@@ -1051,15 +1085,18 @@
     }
 
     function getActiveList() {
+      const blocked = new Set(getBlocked());
+      let out;
       if (currentSection === 'fav') {
         const all = [...catalog.live, ...catalog.movies, ...catalog.series];
-        return all.filter(item => favorites.includes(item.id));
-      }
-      if (currentSection === 'kids') {
+        out = all.filter(item => favorites.includes(item.id));
+      } else if (currentSection === 'kids') {
         const all = [...catalog.live, ...catalog.movies, ...catalog.series];
-        return all.filter(item => /infantil|kids|desenho|disney|nick|cartoon/i.test(item.category + ' ' + item.name));
+        out = all.filter(item => KIDS_ALL_RE.test((item.category || '') + ' ' + (item.name || '')));
+      } else {
+        out = catalog[currentSection] || [];
       }
-      return catalog[currentSection] || [];
+      return blocked.size ? out.filter(i => !blocked.has(i.category)) : out;
     }
 
     function switchSection(sec) {
@@ -1076,10 +1113,13 @@
     function renderCategories() {
       const list = getActiveList();
       const cats = ['ALL', ...new Set(list.map(i => i.category))];
+      if (currentCategory !== 'ALL' && !cats.includes(currentCategory)) currentCategory = 'ALL';
       const container = document.getElementById('categoryPills');
+      const keepScroll = container.scrollLeft;
+      container.style.scrollBehavior = 'auto';
       container.innerHTML = '';
 
-      cats.slice(0, 50).forEach(cat => {
+      cats.forEach(cat => {
         const btn = document.createElement('button');
         btn.className = 'pill focusable' + (cat === currentCategory ? ' active' : '');
         btn.textContent = cat === 'ALL' ? `Todas (${list.length})` : cat;
@@ -1091,7 +1131,95 @@
         };
         container.appendChild(btn);
       });
+      container.scrollLeft = keepScroll;
+      container.style.scrollBehavior = '';
+      renderCatBar();
+      requestAnimationFrame(updatePillArrows);
     }
+
+    function renderCatBar() {
+      const bar = document.getElementById('catActionBar');
+      if (!bar) return;
+      if (currentCategory === 'ALL') { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+      bar.classList.remove('hidden');
+      bar.innerHTML = '<span class="cat-bar-name">' + escHtml(currentCategory) + '</span>' +
+        '<button type="button" class="cat-bar-block" onclick="blockCurrentCategory()">🔒 Bloquear esta categoria</button>';
+    }
+
+    function showToast(msg, undoFn) {
+      let t = document.getElementById('lpToast');
+      if (!t) { t = document.createElement('div'); t.id = 'lpToast'; document.body.appendChild(t); }
+      t.innerHTML = '<span>' + escHtml(msg) + '</span>';
+      if (undoFn) {
+        const u = document.createElement('button'); u.textContent = 'Desfazer';
+        u.onclick = () => { undoFn(); t.classList.remove('show'); };
+        t.appendChild(u);
+      }
+      t.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => t.classList.remove('show'), 6000);
+    }
+
+    function blockCurrentCategory() {
+      const cat = currentCategory;
+      if (cat === 'ALL') return;
+      const b = getBlocked(); if (!b.includes(cat)) b.push(cat); setBlocked(b);
+      currentCategory = 'ALL'; visibleLimit = 60;
+      renderCategories(); renderItems(); updateBlockedBtn();
+      showToast('Categoria "' + cat + '" bloqueada', () => unblockCategory(cat));
+    }
+
+    function unblockCategory(cat) {
+      setBlocked(getBlocked().filter(c => c !== cat));
+      renderCategories(); renderItems(); updateBlockedBtn(); renderBlockedModal();
+    }
+
+    function updateBlockedBtn() {
+      const n = getBlocked().length;
+      const el = document.getElementById('lp-open-lock-modal');
+      if (el) el.textContent = n ? '🔒 Categorias bloqueadas (' + n + ')' : '🔒 Categorias bloqueadas';
+    }
+
+    function renderBlockedModal() {
+      const box = document.getElementById('lp-category-checkbox-list');
+      if (!box) return;
+      const b = getBlocked();
+      box.innerHTML = '';
+      if (!b.length) {
+        box.innerHTML = '<p style="color:#94A3B8;font-size:13px;margin:0;">Nenhuma categoria bloqueada. Para bloquear, toque numa categoria e use o botão "Bloquear esta categoria".</p>';
+        return;
+      }
+      b.forEach(cat => {
+        const row = document.createElement('div'); row.className = 'lp-cat-item';
+        const sp = document.createElement('span'); sp.textContent = cat;
+        const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'lp-btn-primary'; bt.textContent = 'Desbloquear';
+        bt.onclick = () => unblockCategory(cat);
+        row.appendChild(sp); row.appendChild(bt); box.appendChild(row);
+      });
+    }
+
+    function updatePillArrows() {
+      const el = document.getElementById('categoryPills');
+      if (!el) return;
+      const max = el.scrollWidth - el.clientWidth;
+      document.getElementById('pillsLeft').classList.toggle('hidden', el.scrollLeft <= 4);
+      document.getElementById('pillsRight').classList.toggle('hidden', max <= 4 || el.scrollLeft >= max - 4);
+    }
+
+    function scrollPills(dir) {
+      const el = document.getElementById('categoryPills');
+      el.scrollBy({ left: dir * Math.max(200, el.clientWidth * 0.7), behavior: 'smooth' });
+    }
+
+    (function () {
+      const el = document.getElementById('categoryPills');
+      el.addEventListener('scroll', updatePillArrows, { passive: true });
+      el.addEventListener('wheel', e => {
+        if (el.scrollWidth <= el.clientWidth) return;
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); el.scrollLeft += e.deltaY; }
+      }, { passive: false });
+      window.addEventListener('resize', updatePillArrows);
+    })();
 
     function resetAndRender() {
       visibleLimit = 60;
@@ -1099,55 +1227,71 @@
     }
 
     function loadMoreItems() {
-      visibleLimit += 60;
-      renderItems();
+      appendChunk();
+    }
+
+    function makeCard(item) {
+      const isFav = favorites.includes(item.id);
+      const card = document.createElement('div');
+      card.className = 'media-card focusable';
+      card.tabIndex = 0;
+      card.onclick = () => playItem(item);
+      const isPoster = item.type === 'movies' || item.type === 'series';
+      const nm = escHtml(item.name || 'Sem nome');
+      card.innerHTML = `
+        <button class="fav-badge ${isFav ? 'active' : ''}" onclick="toggleFav(event, '${escHtml(item.id)}')">♥</button>
+        <div class="media-thumb ${isPoster ? 'poster' : ''}">
+          ${item.logo ? `<img src="${escHtml(item.logo)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />` : ''}
+          <div class="media-fallback" style="${item.logo ? 'display:none;' : ''}">${nm}</div>
+        </div>
+        <div class="media-info">
+          <div class="media-title">${nm}</div>
+          <div class="media-cat">${escHtml(item.category)}</div>
+        </div>
+      `;
+      return card;
+    }
+
+    function updateMoreBtn() {
+      const btn = document.getElementById('loadMoreBtn');
+      if (renderedCount < renderList.length) {
+        btn.classList.remove('hidden');
+        btn.textContent = `Mostrando ${renderedCount} de ${renderList.length} — toque para carregar mais`;
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+
+    function appendChunk() {
+      const grid = document.getElementById('mediaGrid');
+      const end = Math.min(renderedCount + CHUNK, renderList.length);
+      const frag = document.createDocumentFragment();
+      for (let i = renderedCount; i < end; i++) frag.appendChild(makeCard(renderList[i]));
+      grid.appendChild(frag);
+      renderedCount = end;
+      updateMoreBtn();
     }
 
     function renderItems() {
       const query = document.getElementById('searchInput').value.trim().toLowerCase();
       let list = getActiveList();
-
-      if (currentCategory !== 'ALL') {
-        list = list.filter(i => i.category === currentCategory);
-      }
-      if (query) {
-        list = list.filter(i => i.name.toLowerCase().includes(query) || i.category.toLowerCase().includes(query));
-      }
-
-      const grid = document.getElementById('mediaGrid');
-      grid.innerHTML = '';
-
-      const slice = list.slice(0, visibleLimit);
-      slice.forEach(item => {
-        const isFav = favorites.includes(item.id);
-        const card = document.createElement('div');
-        card.className = 'media-card focusable';
-        card.tabIndex = 0;
-        card.onclick = () => playItem(item);
-
-        const isPoster = item.type === 'movies' || item.type === 'series';
-        card.innerHTML = `
-          <button class="fav-badge ${isFav ? 'active' : ''}" onclick="toggleFav(event, '${item.id}')">♥</button>
-          <div class="media-thumb ${isPoster ? 'poster' : ''}">
-            ${item.logo ? `<img src="${item.logo}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />` : ''}
-            <div class="media-fallback" style="${item.logo ? 'display:none;' : ''}">${item.name}</div>
-          </div>
-          <div class="media-info">
-            <div class="media-title">${item.name}</div>
-            <div class="media-cat">${item.category}</div>
-          </div>
-        `;
-        grid.appendChild(card);
-      });
-
-      const loadMoreBtn = document.getElementById('loadMoreBtn');
-      if (list.length > visibleLimit) {
-        loadMoreBtn.classList.remove('hidden');
-        loadMoreBtn.textContent = `Carregar mais (${slice.length} de ${list.length})`;
-      } else {
-        loadMoreBtn.classList.add('hidden');
-      }
+      if (currentCategory !== 'ALL') list = list.filter(i => i.category === currentCategory);
+      if (query) list = list.filter(i => (i.name || '').toLowerCase().includes(query) || (i.category || '').toLowerCase().includes(query));
+      renderList = list;
+      renderedCount = 0;
+      document.getElementById('mediaGrid').innerHTML = '';
+      appendChunk();
+      fillViewport();
     }
+
+    // carrega automaticamente ao rolar
+    function fillViewport() {
+      const btn = document.getElementById('loadMoreBtn');
+      let guard = 0;
+      while (renderedCount < renderList.length && guard++ < 50 && btn.getBoundingClientRect().top < window.innerHeight + 500) appendChunk();
+    }
+    window.addEventListener('scroll', () => { if (renderedCount < renderList.length) fillViewport(); }, { passive: true });
+    window.addEventListener('resize', () => { if (renderedCount < renderList.length) fillViewport(); });
 
     function toggleFav(ev, id) {
       ev.stopPropagation();
@@ -1595,13 +1739,13 @@
 
 <div id="lp-categories-toolbar" style="padding: 8px 12px;">
   <button type="button" id="lp-open-lock-modal" class="lp-lock-btn">
-    🔒 Bloquear categorias
+    🔒 Categorias bloqueadas
   </button>
 </div>
 
 <div id="lp-lock-modal" class="lp-modal-backdrop" role="dialog" aria-modal="true">
   <div class="lp-modal-box">
-    <h3 class="lp-modal-title">Bloquear categorias</h3>
+    <h3 class="lp-modal-title">Categorias bloqueadas</h3>
     <div id="lp-category-checkbox-list"></div>
     <div class="lp-modal-actions">
       <button type="button" id="lp-close-lock-modal" class="lp-btn-secondary">Fechar</button>
@@ -1612,136 +1756,15 @@
 
 <script>
   (function () {
-    const CAT_KEY = "lissaplay_blocked_categories_v1";
-
-    function getBlockedCategories() {
-      try {
-        const raw = localStorage.getItem(CAT_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function setBlockedCategories(list) {
-      try {
-        localStorage.setItem(CAT_KEY, JSON.stringify(list));
-      } catch (e) {}
-    }
-
-    function findCategoryElements() {
-      return Array.from(
-        document.querySelectorAll("[data-category], .category-item, .categoria-item, .category-btn")
-      );
-    }
-
-    function getCategoryName(el) {
-      return (el.getAttribute("data-category") || el.textContent || "").trim();
-    }
-
-    function applyBlockedCategories() {
-      const blocked = new Set(getBlockedCategories());
-      findCategoryElements().forEach((el) => {
-        const name = getCategoryName(el);
-        if (!name) return;
-        el.style.display = blocked.has(name) ? "none" : "";
-      });
-    }
-
-    function renderModalList() {
-      const container = document.getElementById("lp-category-checkbox-list");
-      if (!container) return;
-
-      const blocked = new Set(getBlockedCategories());
-      const foundNames = Array.from(
-        new Set(findCategoryElements().map(getCategoryName).filter(Boolean))
-      );
-
-      container.innerHTML = "";
-
-      if (foundNames.length === 0) {
-        const info = document.createElement("p");
-        info.style.cssText = "color:#94A3B8;font-size:13px;margin:0;";
-        info.textContent =
-          "Nenhuma categoria detectada automaticamente ainda. Digite os nomes separados por vírgula para bloquear:";
-
-        const input = document.createElement("input");
-        input.type = "text";
-        input.id = "lp-manual-cat-input";
-        input.placeholder = "Ex.: Filmes Adultos, Canais 24h...";
-        input.style.cssText =
-          "width:100%;padding:9px 10px;border-radius:8px;border:1px solid rgba(0,210,255,0.35);background:#050811;color:#F8FAFC;margin-top:8px;box-sizing:border-box;";
-        input.value = Array.from(blocked).join(", ");
-
-        container.appendChild(info);
-        container.appendChild(input);
-        return;
-      }
-
-      foundNames.forEach((catName) => {
-        const row = document.createElement("label");
-        row.className = "lp-cat-item";
-
-        const span = document.createElement("span");
-        span.textContent = catName;
-
-        const checkbox = document.createElement("input");
-        checkbox.type = "checkbox";
-        checkbox.value = catName;
-        checkbox.checked = blocked.has(catName);
-
-        row.appendChild(span);
-        row.appendChild(checkbox);
-        container.appendChild(row);
-      });
-    }
-
     const openBtn = document.getElementById("lp-open-lock-modal");
     const closeBtn = document.getElementById("lp-close-lock-modal");
     const saveBtn = document.getElementById("lp-save-locked-categories");
     const modal = document.getElementById("lp-lock-modal");
-
-    if (openBtn && modal) {
-      openBtn.addEventListener("click", () => {
-        renderModalList();
-        modal.classList.add("open");
-      });
-    }
-
-    if (closeBtn && modal) {
-      closeBtn.addEventListener("click", () => {
-        modal.classList.remove("open");
-      });
-    }
-
-    if (saveBtn && modal) {
-      saveBtn.addEventListener("click", () => {
-        const checkboxes = Array.from(
-          document.querySelectorAll("#lp-category-checkbox-list input[type='checkbox']")
-        );
-        const manualInput = document.getElementById("lp-manual-cat-input");
-
-        let nextBlocked = [];
-        if (checkboxes.length > 0) {
-          nextBlocked = checkboxes.filter((cb) => cb.checked).map((cb) => cb.value);
-        } else if (manualInput) {
-          nextBlocked = manualInput.value
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean);
-        }
-
-        setBlockedCategories(nextBlocked);
-        applyBlockedCategories();
-        modal.classList.remove("open");
-      });
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      applyBlockedCategories();
-    });
-    setTimeout(applyBlockedCategories, 600);
+    if (openBtn) openBtn.addEventListener("click", () => { renderBlockedModal(); modal.classList.add("open"); });
+    if (closeBtn) closeBtn.addEventListener("click", () => modal.classList.remove("open"));
+    if (saveBtn) saveBtn.style.display = "none";
+    if (modal) modal.addEventListener("click", e => { if (e.target === modal) modal.classList.remove("open"); });
+    updateBlockedBtn();
   })();
 </script>
 <script>
