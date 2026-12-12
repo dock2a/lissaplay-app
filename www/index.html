@@ -663,6 +663,39 @@
     #lpToast { position:fixed; left:50%; bottom:22px; transform:translate(-50%,30px); opacity:0; pointer-events:none; z-index:10000; display:flex; align-items:center; gap:12px; padding:11px 16px; border-radius:12px; background:#0B1224; border:1px solid rgba(0,210,255,.4); color:#F8FAFC; font-size:13px; transition:all .25s; }
     #lpToast.show { opacity:1; transform:translate(-50%,0); pointer-events:auto; }
     #lpToast button { background:none; border:none; color:var(--cyan-neon); font-weight:700; cursor:pointer; }
+
+    .media-card.selected { outline: 2px solid var(--cyan-neon); outline-offset: 2px; box-shadow: 0 0 22px rgba(0,210,255,.45); }
+    .md-back { position: fixed; inset: 0; z-index: 9990; background: rgba(3,6,16,.88); display: flex; align-items: center; justify-content: center; padding: 16px; overflow: auto; }
+    .md-box { width: 100%; max-width: 860px; max-height: 92vh; overflow: auto; display: flex; flex-wrap: wrap; gap: 22px; padding: 22px; border-radius: 18px; background: #0B1224; border: 1px solid rgba(0,210,255,.35); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+    .md-poster { flex: 0 0 220px; max-width: 100%; aspect-ratio: 2/3; border-radius: 12px; overflow: hidden; background: #111C38; margin: 0 auto; }
+    .md-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .md-info { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+    .md-title { font-size: 24px; font-weight: 800; line-height: 1.2; }
+    .md-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .md-chips span { padding: 4px 10px; border-radius: 999px; background: rgba(0,210,255,.12); border: 1px solid rgba(0,210,255,.35); color: #BFEFFF; font-size: 12px; font-weight: 600; }
+    .md-plot { font-size: 15px; line-height: 1.55; color: #CBD5E1; white-space: pre-line; }
+    .md-extra { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #94A3B8; line-height: 1.45; }
+    .md-extra b { color: #E2E8F0; }
+    .md-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 6px; }
+    .md-actions button { padding: 12px 18px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; border: 1px solid rgba(0,210,255,.4); background: #111C38; color: #F8FAFC; }
+    .md-actions .md-play { background: linear-gradient(90deg, #00D2FF, #0066FF); border: none; color: #04101f; }
+    .md-actions button:focus-visible, .md-actions button:hover { outline: 2px solid #fff; outline-offset: 2px; }
+    #livePreview { position: fixed; right: 16px; bottom: 82px; width: min(400px, calc(100vw - 32px)); z-index: 60; background: #0B1224; border: 1px solid rgba(0,210,255,.5); border-radius: 14px; box-shadow: 0 14px 44px rgba(0,0,0,.65); overflow: hidden; display: none; }
+    #livePreview.open { display: block; }
+    .lv-video { position: relative; aspect-ratio: 16/9; background: #000; cursor: pointer; }
+    .lv-video video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+    .lv-hint { position: absolute; left: 8px; bottom: 8px; padding: 4px 9px; border-radius: 8px; background: rgba(0,0,0,.65); color: #fff; font-size: 11px; transition: opacity .4s; pointer-events: none; }
+    .lv-btns { position: absolute; top: 6px; right: 6px; display: flex; gap: 6px; }
+    .lv-btns button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.6); color: #fff; font-size: 15px; cursor: pointer; }
+    .lv-btns button:hover, .lv-btns button:focus-visible { background: #0066FF; outline: none; }
+    .lv-info { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .lv-name { font-weight: 800; font-size: 14px; }
+    .lv-now { font-size: 13px; color: #7FD8FF; font-weight: 600; }
+    .lv-bar { height: 4px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
+    .lv-bar div { height: 100%; width: 0; background: linear-gradient(90deg, #00D2FF, #0066FF); }
+    .lv-desc { font-size: 12px; color: #94A3B8; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .lv-next { font-size: 12px; color: #CBD5E1; }
+    @media (min-width: 900px) { .md-poster { flex-basis: 240px; margin: 0; } }
 </style>
 </head>
 <body>
@@ -883,6 +916,8 @@
     let renderedCount = 0;
     const CHUNK = 60;
     let hlsInstance = null;
+    let xtCfg = null;
+    let selectedLiveId = null;
 
     function switchLoginTab(tab) {
       ['xtream', 'm3uurl', 'm3ufile'].forEach(t => {
@@ -917,6 +952,7 @@
       }
 
       lastLogin = { mode: 'xtream', base, user, pass, name };
+      xtCfg = { base, user, pass };
       setStatus('Conectando ao servidor Xtream e baixando toda a lista...', 'loading');
 
       try {
@@ -943,6 +979,7 @@
         catalog.live = (Array.isArray(liveStreams) ? liveStreams : []).map(item => ({
           id: 'live_' + item.stream_id,
           type: 'live',
+          sid: item.stream_id,
           name: item.name || 'Canal sem nome',
           category: liveCatMap[String(item.category_id)] || 'TV Ao Vivo',
           logo: item.stream_icon || '',
@@ -952,6 +989,7 @@
         catalog.movies = (Array.isArray(vodStreams) ? vodStreams : []).map(item => ({
           id: 'vod_' + item.stream_id,
           type: 'movies',
+          sid: item.stream_id,
           name: item.name || 'Filme',
           category: vodCatMap[String(item.category_id)] || 'Filmes',
           logo: item.stream_icon || '',
@@ -1235,7 +1273,8 @@
       const card = document.createElement('div');
       card.className = 'media-card focusable';
       card.tabIndex = 0;
-      card.onclick = () => playItem(item);
+      card.onclick = () => onCardClick(item, card);
+      if (item.type === 'live' && item.id === selectedLiveId) card.classList.add('selected');
       const isPoster = item.type === 'movies' || item.type === 'series';
       const nm = escHtml(item.name || 'Sem nome');
       card.innerHTML = `
@@ -1304,6 +1343,203 @@
       renderItems();
     }
 
+
+    /* ===== Clique nos cards: filme -> detalhes, canal -> prévia ===== */
+    function onCardClick(item, card) {
+      if (item.type === 'movies') { openMovieDetail(item); return; }
+      if (item.type === 'live') {
+        if (selectedLiveId === item.id && document.getElementById('livePreview')?.classList.contains('open')) {
+          openFullFromPreview();
+        } else {
+          selectLive(item, card);
+        }
+        return;
+      }
+      playItem(item);
+    }
+
+    function xtApi(action, extra) {
+      if (!xtCfg) return Promise.reject(new Error('sem servidor Xtream'));
+      const u = `${xtCfg.base}/player_api.php?username=${encodeURIComponent(xtCfg.user)}&password=${encodeURIComponent(xtCfg.pass)}&action=${action}${extra || ''}`;
+      return fetch(u).then(r => r.json());
+    }
+
+    function b64text(v) {
+      if (!v) return '';
+      try { return new TextDecoder('utf-8').decode(Uint8Array.from(atob(v), c => c.charCodeAt(0))); } catch (e) { return String(v); }
+    }
+
+    /* ----- detalhes do filme ----- */
+    function closeMovieDetail() { document.getElementById('lpMovieDetail')?.remove(); }
+
+    function openMovieDetail(item) {
+      closeMovieDetail();
+      const back = document.createElement('div');
+      back.id = 'lpMovieDetail';
+      back.className = 'md-back';
+      back.onclick = (e) => { if (e.target === back) closeMovieDetail(); };
+      back.innerHTML = `
+        <div class="md-box" role="dialog" aria-modal="true">
+          <div class="md-poster">${item.logo ? `<img src="${escHtml(item.logo)}" alt="" onerror="this.style.display='none'">` : ''}</div>
+          <div class="md-info">
+            <div class="md-title">${escHtml(item.name)}</div>
+            <div class="md-chips" id="mdChips"></div>
+            <div class="md-plot" id="mdPlot">Carregando informações do filme...</div>
+            <div class="md-extra" id="mdExtra"></div>
+            <div class="md-actions">
+              <button type="button" class="md-play" id="mdPlay">▶ Assistir</button>
+              <button type="button" class="md-fav" id="mdFav"></button>
+              <button type="button" class="md-close" id="mdClose">Fechar</button>
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(back);
+      const favBtn = back.querySelector('#mdFav');
+      const setFav = () => { favBtn.textContent = favorites.includes(item.id) ? '♥ Nos favoritos' : '♡ Favoritar'; };
+      setFav();
+      favBtn.onclick = () => { toggleFav({ stopPropagation() {} }, item.id); setFav(); };
+      back.querySelector('#mdClose').onclick = closeMovieDetail;
+      back.querySelector('#mdPlay').onclick = () => { closeMovieDetail(); playItem(item); };
+      back.querySelector('#mdPlay').focus();
+
+      const chips = back.querySelector('#mdChips'), plot = back.querySelector('#mdPlot'), extra = back.querySelector('#mdExtra');
+      const addChip = (t) => { if (!t) return; const c = document.createElement('span'); c.textContent = t; chips.appendChild(c); };
+      addChip(item.category);
+      if (item.rating && Number(item.rating)) addChip('★ ' + item.rating);
+
+      if (!xtCfg || !item.sid) { plot.textContent = 'Sinopse não disponível para este filme.'; return; }
+      xtApi('get_vod_info', '&vod_id=' + encodeURIComponent(item.sid)).then(d => {
+        if (!document.getElementById('lpMovieDetail')) return;
+        const inf = (d && d.info) || {};
+        chips.innerHTML = '';
+        addChip(item.category);
+        addChip(inf.releasedate || inf.releaseDate || (inf.year || ''));
+        addChip(inf.duration || '');
+        const rt = inf.rating || item.rating;
+        if (rt && Number(rt)) addChip('★ ' + rt);
+        addChip(inf.genre || '');
+        plot.textContent = inf.plot || inf.description || 'Sinopse não disponível para este filme.';
+        const rows = [['Direção', inf.director], ['Elenco', inf.cast || inf.actors]].filter(r => r[1]);
+        extra.innerHTML = rows.map(r => `<div><b>${r[0]}:</b> ${escHtml(r[1])}</div>`).join('');
+        const img = inf.movie_image || inf.cover_big;
+        const posterEl = back.querySelector('.md-poster');
+        if (img && !posterEl.querySelector('img')) posterEl.innerHTML = `<img src="${escHtml(img)}" alt="" onerror="this.style.display='none'">`;
+      }).catch(() => { plot.textContent = 'Sinopse não disponível para este filme.'; });
+    }
+
+    /* ----- prévia do canal ao vivo ----- */
+    let miniHls = null, epgToken = 0, previewItem = null;
+
+    function ensurePreview() {
+      let box = document.getElementById('livePreview');
+      if (box) return box;
+      box = document.createElement('div');
+      box.id = 'livePreview';
+      box.innerHTML = `
+        <div class="lv-video" id="lvVideoWrap" title="Clique para tela cheia">
+          <video id="lvVideo" playsinline muted autoplay></video>
+          <div class="lv-hint" id="lvHint">Clique de novo para tela cheia</div>
+          <div class="lv-btns">
+            <button type="button" id="lvMute" aria-label="Som">🔇</button>
+            <button type="button" id="lvFull" aria-label="Tela cheia">⛶</button>
+            <button type="button" id="lvClose" aria-label="Fechar prévia">✕</button>
+          </div>
+        </div>
+        <div class="lv-info">
+          <div class="lv-name" id="lvName"></div>
+          <div class="lv-now" id="lvNow"></div>
+          <div class="lv-bar"><div id="lvBarFill"></div></div>
+          <div class="lv-desc" id="lvDesc"></div>
+          <div class="lv-next" id="lvNext"></div>
+        </div>`;
+      document.body.appendChild(box);
+      box.querySelector('#lvVideoWrap').onclick = () => openFullFromPreview();
+      box.querySelector('#lvFull').onclick = (e) => { e.stopPropagation(); openFullFromPreview(); };
+      box.querySelector('#lvClose').onclick = (e) => { e.stopPropagation(); closePreview(); };
+      box.querySelector('#lvMute').onclick = (e) => {
+        e.stopPropagation();
+        const v = document.getElementById('lvVideo');
+        v.muted = !v.muted;
+        e.currentTarget.textContent = v.muted ? '🔇' : '🔊';
+      };
+      return box;
+    }
+
+    function stopMini() {
+      const v = document.getElementById('lvVideo');
+      if (v) { try { v.pause(); } catch (e) {} v.removeAttribute('src'); v.load && v.load(); }
+      if (miniHls) { miniHls.destroy(); miniHls = null; }
+    }
+
+    function closePreview() {
+      epgToken++;
+      stopMini();
+      document.getElementById('livePreview')?.classList.remove('open');
+      selectedLiveId = null; previewItem = null;
+      document.querySelectorAll('.media-card.selected').forEach(c => c.classList.remove('selected'));
+    }
+
+    function openFullFromPreview() {
+      const it = previewItem;
+      if (!it) return;
+      closePreview();
+      playItem(it);
+    }
+
+    function fmtTime(ts) { try { return new Date(ts * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+
+    function selectLive(item, card) {
+      document.querySelectorAll('.media-card.selected').forEach(c => c.classList.remove('selected'));
+      if (card) card.classList.add('selected');
+      selectedLiveId = item.id; previewItem = item;
+      const box = ensurePreview();
+      box.classList.add('open');
+      const $ = (id) => document.getElementById(id);
+      $('lvName').textContent = item.name;
+      $('lvNow').textContent = 'Carregando programação...';
+      $('lvDesc').textContent = ''; $('lvNext').textContent = ''; $('lvBarFill').style.width = '0%';
+      $('lvHint').style.opacity = '1';
+      setTimeout(() => { const h = document.getElementById('lvHint'); if (h) h.style.opacity = '0'; }, 3500);
+
+      // vídeo pequeno
+      stopMini();
+      const v = $('lvVideo');
+      v.muted = true; $('lvMute').textContent = '🔇';
+      const url = item.url;
+      if (url && url.includes('.m3u8') && window.Hls && Hls.isSupported()) {
+        miniHls = new Hls({ maxBufferLength: 10 });
+        miniHls.loadSource(url);
+        miniHls.attachMedia(v);
+        miniHls.on(Hls.Events.MANIFEST_PARSED, () => v.play().catch(() => {}));
+        miniHls.on(Hls.Events.ERROR, (ev, data) => { if (data && data.fatal) $('lvNow').dataset.err = '1'; });
+      } else if (url) {
+        v.src = url; v.play().catch(() => {});
+      }
+
+      // o que está passando
+      const my = ++epgToken;
+      if (!xtCfg || !item.sid) { $('lvNow').textContent = 'Programação disponível só em listas Xtream.'; return; }
+      xtApi('get_short_epg', '&stream_id=' + encodeURIComponent(item.sid) + '&limit=4').then(d => {
+        if (my !== epgToken) return;
+        const list = (d && d.epg_listings) || [];
+        if (!list.length) { $('lvNow').textContent = 'Programação não informada por este canal.'; return; }
+        const now = Date.now() / 1000;
+        let idx = list.findIndex(e => Number(e.start_timestamp) <= now && now < Number(e.stop_timestamp));
+        if (idx < 0) idx = list.findIndex(e => String(e.now_playing) === '1');
+        if (idx < 0) idx = 0;
+        const cur = list[idx], nxt = list[idx + 1];
+        const st = Number(cur.start_timestamp), en = Number(cur.stop_timestamp);
+        $('lvNow').textContent = 'Agora: ' + (b64text(cur.title) || 'Sem título') + (st && en ? '  (' + fmtTime(st) + ' - ' + fmtTime(en) + ')' : '');
+        if (st && en && en > st) $('lvBarFill').style.width = Math.max(0, Math.min(100, (now - st) / (en - st) * 100)) + '%';
+        $('lvDesc').textContent = b64text(cur.description);
+        if (nxt) $('lvNext').textContent = 'Depois: ' + (b64text(nxt.title) || 'Sem título') + (nxt.start_timestamp ? '  (' + fmtTime(Number(nxt.start_timestamp)) + ')' : '');
+      }).catch(() => { if (my === epgToken) $('lvNow').textContent = 'Não foi possível carregar a programação.'; });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closeMovieDetail(); if (!document.getElementById('playerOverlay').classList.contains('open')) closePreview(); }
+    });
+
     async function playItem(item) {
       let streamUrl = item.url;
 
@@ -1344,6 +1580,14 @@
       closeBtn.onclick = () => modal.remove();
 
       header.append(title, closeBtn);
+
+      const sInfo = (info && info.info) || {};
+      const sPlot = sInfo.plot || sInfo.description || '';
+      const plotBox = document.createElement('div');
+      plotBox.style.cssText = 'font-size:14px;line-height:1.5;color:#CBD5E1;max-width:900px;';
+      const sMeta = [sInfo.genre, sInfo.releaseDate || sInfo.releasedate, sInfo.rating ? '★ ' + sInfo.rating : ''].filter(Boolean).join(' · ');
+      plotBox.textContent = (sMeta ? sMeta + '\n\n' : '') + (sPlot || 'Sinopse não disponível para esta série.');
+      plotBox.style.whiteSpace = 'pre-line';
 
       const seasonsBar = document.createElement('div');
       seasonsBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;';
@@ -1391,7 +1635,7 @@
         seasonsBar.appendChild(sBtn);
       });
 
-      modal.append(header, seasonsBar, epList);
+      modal.append(header, plotBox, seasonsBar, epList);
       document.body.appendChild(modal);
       renderSeason(seasonKeys[0]);
       return;
@@ -1403,6 +1647,7 @@
 
       if (!streamUrl) return;
 
+      if (typeof closePreview === 'function' && document.getElementById('livePreview')?.classList.contains('open')) closePreview();
       document.getElementById('playerTitle').textContent = item.name;
       document.getElementById('playerCat').textContent = item.category;
       document.getElementById('playerOverlay').classList.add('open');
