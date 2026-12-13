@@ -696,6 +696,13 @@
     .lv-desc { font-size: 12px; color: #94A3B8; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .lv-next { font-size: 12px; color: #CBD5E1; }
     @media (min-width: 900px) { .md-poster { flex-basis: 240px; margin: 0; } }
+
+    .next-big { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.72); z-index: 3; padding: 20px; }
+    .next-big.show { display: flex; }
+    .next-big-box { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+    .next-big-btn { padding: 16px 28px; border: none; border-radius: 14px; background: linear-gradient(90deg, #00D2FF, #0066FF); color: #04101f; font-size: 18px; font-weight: 800; cursor: pointer; }
+    .next-big-btn:focus-visible, .next-big-btn:hover { outline: 3px solid #fff; outline-offset: 3px; }
+    .next-big-close { background: none; border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 10px; padding: 8px 16px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -888,9 +895,19 @@
         <div id="playerTitle" style="font-weight:800;font-size:15px;">Reproduzindo</div>
         <div id="playerCat" style="font-size:12px;color:var(--cyan-neon);">Ao Vivo</div>
       </div>
-      <button class="icon-btn" onclick="closePlayer()">✕ Fechar</button>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="icon-btn" id="nextEpBtn" style="display:none;" type="button">⏭ Próximo episódio</button>
+        <button class="icon-btn" onclick="closePlayer()">✕ Fechar</button>
+      </div>
     </div>
     <video id="videoEl" controls playsinline autoplay></video>
+    <div id="nextEpBig" class="next-big">
+      <div class="next-big-box">
+        <div id="nextEpBigTitle" style="font-size:15px;color:#BFEFFF;">Episódio terminou</div>
+        <button type="button" id="nextEpBigBtn" class="next-big-btn">⏭ Assistir próximo episódio</button>
+        <button type="button" class="next-big-close" onclick="document.getElementById('nextEpBig').classList.remove('show')">Agora não</button>
+      </div>
+    </div>
   </div>
 
   <nav class="bottom-nav">
@@ -1540,6 +1557,40 @@
       if (e.key === 'Escape') { closeMovieDetail(); if (!document.getElementById('playerOverlay').classList.contains('open')) closePreview(); }
     });
 
+    function playEpisode(base, flat, i) {
+      const e = flat[i];
+      if (!e) return;
+      playItem({
+        ...base,
+        type: 'movie',
+        name: `${base.name} - T${e.sk} E${e.epNum}`,
+        url: e.url,
+        epCtx: { base, flat, i }
+      });
+    }
+
+    function updateNextEpUI(item) {
+      const nb = document.getElementById('nextEpBtn');
+      const big = document.getElementById('nextEpBig');
+      const video = document.getElementById('videoEl');
+      big.classList.remove('show');
+      video.onended = null;
+      const c = item.epCtx;
+      if (!c || c.i + 1 >= c.flat.length) { nb.style.display = 'none'; nb.onclick = null; return; }
+      const nx = c.flat[c.i + 1];
+      const go = () => playEpisode(c.base, c.flat, c.i + 1);
+      nb.style.display = '';
+      nb.textContent = `⏭ Próximo: T${nx.sk} E${nx.epNum}`;
+      nb.onclick = go;
+      video.onended = () => {
+        document.getElementById('nextEpBigTitle').textContent = `Próximo: T${nx.sk} E${nx.epNum}${nx.title ? ' - ' + nx.title : ''}`;
+        const bb = document.getElementById('nextEpBigBtn');
+        bb.onclick = go;
+        big.classList.add('show');
+        bb.focus();
+      };
+    }
+
     async function playItem(item) {
       let streamUrl = item.url;
 
@@ -1595,6 +1646,17 @@
       const epList = document.createElement('div');
       epList.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
 
+      const flat = [];
+      const baseIdx = {};
+      seasonKeys.forEach((sk) => {
+        baseIdx[sk] = flat.length;
+        (Array.isArray(episodesBySeason[sk]) ? episodesBySeason[sk] : []).forEach((ep, i) => {
+          const n = ep.episode_num || (i + 1);
+          const ex = ep.container_extension || 'mp4';
+          flat.push({ sk, epNum: n, title: ep.title || '', url: `${baseUrl}/series/${encodeURIComponent(user)}/${encodeURIComponent(pass)}/${encodeURIComponent(ep.id)}.${encodeURIComponent(ex)}` });
+        });
+      });
+
       function renderSeason(seasonKey) {
         epList.innerHTML = '';
         Array.from(seasonsBar.children).forEach((btn) => {
@@ -1614,12 +1676,7 @@
           btn.style.cssText = 'text-align:left;padding:12px 14px;border:1px solid #3f3f46;border-radius:8px;background:#18181b;color:#fff;font-size:14px;cursor:pointer;';
           btn.onclick = () => {
             modal.remove();
-            playItem({
-              ...item,
-              type: 'movie',
-              name: `${item.name} - T${seasonKey} E${epNum}`,
-              url: epUrl
-            });
+            playEpisode(item, flat, baseIdx[seasonKey] + idx);
           };
           epList.appendChild(btn);
         });
@@ -1648,6 +1705,7 @@
       if (!streamUrl) return;
 
       if (typeof closePreview === 'function' && document.getElementById('livePreview')?.classList.contains('open')) closePreview();
+      updateNextEpUI(item);
       document.getElementById('playerTitle').textContent = item.name;
       document.getElementById('playerCat').textContent = item.category;
       document.getElementById('playerOverlay').classList.add('open');
@@ -1896,6 +1954,8 @@
         hlsInstance = null;
       }
       document.getElementById('playerOverlay').classList.remove('open');
+      video.onended = null;
+      document.getElementById('nextEpBig')?.classList.remove('show');
     }
   </script>
   <style>
