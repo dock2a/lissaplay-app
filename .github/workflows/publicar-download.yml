@@ -1,0 +1,36 @@
+name: Publicar link de download
+
+on:
+  workflow_run:
+    workflows: ["Gerar APK Lissa Tv", "Gerar Lissa Tv para Windows"]
+    types: [completed]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publicar:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o arquivo gerado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p saida
+          gh run download ${{ github.event.workflow_run.id }} --repo ${{ github.repository }} --dir saida
+          find saida -type f
+
+      - name: Publicar na pagina de download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          REPO=${{ github.repository }}
+          gh release view baixar --repo $REPO >/dev/null 2>&1 || gh release create baixar --repo $REPO --title "Baixar Lissa Tv" --notes "Versao mais recente do Lissa Tv para celular, TV e Windows." --latest || true
+          find saida -type f \( -name '*.apk' -o -name '*.exe' \) | while read f; do
+            case "$f" in
+              *.apk) cp "$f" LissaTv.apk; gh release upload baixar LissaTv.apk --clobber --repo $REPO ;;
+              *) gh release upload baixar "$f" --clobber --repo $REPO ;;
+            esac
+          done
