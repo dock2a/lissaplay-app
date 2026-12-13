@@ -732,6 +732,31 @@
     .gr-fill { height: 100%; width: 0; background: linear-gradient(90deg, #00D2FF, #0066FF); }
     .gr-next { font-size: 12px; color: #CBD5E1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     @media (max-width: 700px) { .guide-row { flex-wrap: wrap; } .gr-main { flex: 1 1 calc(100% - 80px); } .gr-epg { flex: 1 1 100%; } .nav-item span:last-child { font-size: 10px; } }
+
+    .saved-lists { margin-bottom: 14px; }
+    .sl-title { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; font-weight: 700; }
+    .sl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sl-chip { display: flex; align-items: stretch; border-radius: 10px; overflow: hidden; border: 1px solid var(--border-glow); background: var(--bg-elevated); }
+    .sl-chip.active { border-color: var(--cyan-neon); }
+    .sl-go { background: none; border: none; color: #F8FAFC; padding: 9px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .sl-go:hover, .sl-go:focus-visible { background: rgba(0,210,255,.18); outline: none; }
+    .sl-x { background: none; border: none; border-left: 1px solid var(--border-glow); color: #94A3B8; padding: 0 10px; cursor: pointer; }
+    .sl-x:hover { color: #fff; background: #e11d48; }
+    .last-live { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 6px 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg-elevated); border: 1px solid var(--border-glow); }
+    .ll-name { font-size: 14px; flex: 1 1 200px; min-width: 0; }
+    .ll-play { padding: 8px 14px; border-radius: 10px; border: none; background: linear-gradient(90deg, #00D2FF, #0066FF); color: #04101f; font-weight: 800; cursor: pointer; }
+    .ll-play:focus-visible, .ll-play:hover { outline: 2px solid #fff; outline-offset: 2px; }
+    .ll-auto { font-size: 12px; color: #94A3B8; display: flex; align-items: center; gap: 6px; }
+    .track-panel { position: absolute; top: 64px; right: 12px; width: min(340px, calc(100vw - 24px)); max-height: calc(100vh - 90px); overflow: auto; z-index: 4; display: none; background: rgba(11,18,36,.96); border: 1px solid rgba(0,210,255,.45); border-radius: 14px; padding: 12px; box-shadow: 0 14px 44px rgba(0,0,0,.7); }
+    .track-panel.show { display: block; }
+    .tp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .tp-x { background: none; border: none; color: #fff; font-size: 16px; cursor: pointer; }
+    .tp-group { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .tp-title { font-size: 12px; color: #7FD8FF; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+    .tp-opt { text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid #1E2A4A; background: #111C38; color: #F8FAFC; font-size: 14px; cursor: pointer; }
+    .tp-opt:hover, .tp-opt:focus-visible { border-color: var(--cyan-neon); outline: none; }
+    .tp-empty { font-size: 13px; color: #94A3B8; }
+    .tp-file { display: block; text-align: center; padding: 10px 12px; border-radius: 10px; border: 1px dashed rgba(0,210,255,.6); color: #BFEFFF; font-size: 14px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -816,6 +841,7 @@
       <h2 style="font-size:18px;margin-bottom:4px;">Conectar Lista IPTV Real</h2>
       <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">Carregue todos os seus canais ao vivo, filmes e séries sem limites.</p>
 
+      <div id="savedLists" class="saved-lists hidden"></div>
       <div class="tabs-mode">
         <button class="tab-btn active" id="tabXtream" onclick="switchLoginTab('xtream')">Xtream Login</button>
         <button class="tab-btn" id="tabM3uUrl" onclick="switchLoginTab('m3uurl')">Link M3U</button>
@@ -907,6 +933,7 @@
         <input type="search" id="searchInput" class="form-input" placeholder="Buscar canal, filme ou série na sua lista..." oninput="resetAndRender()" />
       </div>
 
+      <div id="lastLiveBar" class="last-live hidden"></div>
       <div id="continueRow" class="continue-row hidden"></div>
       <div class="pills-wrap">
         <button type="button" class="pills-arrow left hidden" id="pillsLeft" aria-label="Categorias anteriores" onclick="scrollPills(-1)">&#8249;</button>
@@ -925,12 +952,16 @@
         <div id="playerTitle" style="font-weight:800;font-size:15px;">Reproduzindo</div>
         <div id="playerCat" style="font-size:12px;color:var(--cyan-neon);">Ao Vivo</div>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+        <button class="icon-btn" id="zapPrev" style="display:none;" type="button" onclick="zap(-1)">⏮ Canal anterior</button>
+        <button class="icon-btn" id="zapNext" style="display:none;" type="button" onclick="zap(1)">Próximo canal ⏭</button>
+        <button class="icon-btn" id="trackBtn" type="button" onclick="toggleTrackPanel()">🔊 Áudio / Legenda</button>
         <button class="icon-btn" id="nextEpBtn" style="display:none;" type="button">⏭ Próximo episódio</button>
         <button class="icon-btn" onclick="closePlayer()">✕ Fechar</button>
       </div>
     </div>
     <video id="videoEl" controls playsinline autoplay></video>
+    <div id="trackPanel" class="track-panel"></div>
     <div id="nextEpBig" class="next-big">
       <div class="next-big-box">
         <div id="nextEpBigTitle" style="font-size:15px;color:#BFEFFF;">Episódio terminou</div>
@@ -966,10 +997,13 @@
     let hlsInstance = null;
     let xtCfg = null;
     let selectedLiveId = null;
+    let autoEntering = false;
 
     function switchLoginTab(tab) {
-      ['xtream', 'm3uurl', 'm3ufile'].forEach(t => {
-        document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+      const tabIds = { xtream: 'tabXtream', m3uurl: 'tabM3uUrl', m3ufile: 'tabM3uFile' };
+      Object.keys(tabIds).forEach(t => {
+        const el = document.getElementById(tabIds[t]);
+        if (el) el.classList.toggle('active', t === tab);
       });
       document.getElementById('formXtream').classList.toggle('hidden', tab !== 'xtream');
       document.getElementById('formM3uUrl').classList.toggle('hidden', tab !== 'm3uurl');
@@ -1167,7 +1201,10 @@
       document.getElementById('loginSection').classList.add('hidden');
       document.getElementById('appDashboard').classList.remove('hidden');
 
+      epgCache.clear();
+      closePreview();
       switchSection('live');
+      if (autoEntering) { autoEntering = false; setTimeout(autoOpenLast, 400); }
     }
 
     function getActiveList() {
@@ -1372,6 +1409,7 @@
       gridEl.classList.toggle('guide-list', currentSection === 'guide');
       gridEl.innerHTML = '';
       renderContinue();
+      renderLastLive();
       appendChunk();
       fillViewport();
     }
@@ -1397,6 +1435,143 @@
     }
 
 
+
+
+    /* ===== Último canal + zapear ===== */
+    const LASTLIVE_KEY = 'lissaplay_lastlive_v1';
+    const AUTOLAST_KEY = 'lissaplay_autolast_v1';
+    let zapList = [], keepZap = false, currentLiveId = null, playingLive = false;
+
+    function saveLastLive(item) {
+      lsSet(LASTLIVE_KEY, { id: item.id, name: item.name, logo: item.logo, category: item.category, sid: item.sid, url: item.url, type: 'live' });
+    }
+    function prepareZap(item) {
+      let l = renderList.filter(i => i.type === 'live');
+      if (!l.some(i => i.id === item.id)) l = catalog.live.filter(i => i.category === item.category);
+      zapList = l;
+    }
+    function updateZapUI(item) {
+      const on = item.type === 'live' && zapList.length > 1;
+      document.getElementById('zapPrev').style.display = on ? '' : 'none';
+      document.getElementById('zapNext').style.display = on ? '' : 'none';
+    }
+    function zap(dir) {
+      if (!playingLive || zapList.length < 2) return;
+      const i = zapList.findIndex(x => x.id === currentLiveId);
+      if (i < 0) return;
+      const k = (i + dir + zapList.length) % zapList.length;
+      keepZap = true;
+      showToast(`Canal ${k + 1}/${zapList.length} · ${zapList[k].name}`);
+      playItem(zapList[k]);
+    }
+    document.addEventListener('keydown', (e) => {
+      if (!playingLive || !document.getElementById('playerOverlay').classList.contains('open')) return;
+      const k = e.key;
+      if (k === 'ArrowUp' || k === 'PageUp' || k === 'ChannelUp') { e.preventDefault(); zap(1); }
+      else if (k === 'ArrowDown' || k === 'PageDown' || k === 'ChannelDown') { e.preventDefault(); zap(-1); }
+    }, true);
+
+    function renderLastLive() {
+      const bar = document.getElementById('lastLiveBar');
+      if (!bar) return;
+      const l = lsGet(LASTLIVE_KEY);
+      const q = (document.getElementById('searchInput').value || '').trim();
+      if (!l || q || currentCategory !== 'ALL' || currentSection !== 'live') { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+      bar.classList.remove('hidden');
+      bar.innerHTML = `<span class="ll-name">📺 Último canal: <b>${escHtml(l.name)}</b></span>
+        <button type="button" class="ll-play focusable">▶ Assistir</button>
+        <label class="ll-auto"><input type="checkbox" id="autoLastChk"> Abrir direto neste canal ao entrar</label>`;
+      const chk = bar.querySelector('#autoLastChk');
+      chk.checked = lsGet(AUTOLAST_KEY) === true;
+      chk.onchange = () => lsSet(AUTOLAST_KEY, chk.checked);
+      bar.querySelector('.ll-play').onclick = () => playItem(catalog.live.find(i => i.id === l.id) || l);
+    }
+    function autoOpenLast() {
+      if (lsGet(AUTOLAST_KEY) !== true) return;
+      const l = lsGet(LASTLIVE_KEY);
+      if (!l) return;
+      const it = catalog.live.find(i => i.id === l.id);
+      if (it) playItem(it);
+    }
+
+    /* ===== Áudio e legenda ===== */
+    function srtToVtt(t) {
+      t = t.replace(/\r/g, '');
+      if (/^\s*WEBVTT/.test(t)) return t;
+      return 'WEBVTT\n\n' + t.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+    }
+    function decodeSub(buf) {
+      try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+      catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+    }
+    function toggleTrackPanel() {
+      const p = document.getElementById('trackPanel');
+      if (p.classList.contains('show')) { p.classList.remove('show'); return; }
+      buildTrackPanel();
+      p.classList.add('show');
+    }
+    function buildTrackPanel() {
+      const p = document.getElementById('trackPanel');
+      const v = document.getElementById('videoEl');
+      const audio = [], subs = [];
+      let noSub = () => {};
+      const custom = [...v.querySelectorAll('track')].map(e => e.track);
+      if (hlsInstance) {
+        (hlsInstance.audioTracks || []).forEach((t, i) => audio.push({ label: t.name || t.lang || ('Áudio ' + (i + 1)), on: hlsInstance.audioTrack === i, pick: () => { hlsInstance.audioTrack = i; } }));
+        (hlsInstance.subtitleTracks || []).forEach((t, i) => subs.push({ label: t.name || t.lang || ('Legenda ' + (i + 1)), on: hlsInstance.subtitleTrack === i && hlsInstance.subtitleDisplay, pick: () => { custom.forEach(x => { x.mode = 'disabled'; }); hlsInstance.subtitleTrack = i; hlsInstance.subtitleDisplay = true; } }));
+        custom.forEach(t => subs.push({ label: t.label || 'Legenda carregada', on: t.mode === 'showing', pick: () => { hlsInstance.subtitleDisplay = false; custom.forEach(x => { x.mode = 'disabled'; }); t.mode = 'showing'; } }));
+        noSub = () => { hlsInstance.subtitleDisplay = false; custom.forEach(x => { x.mode = 'disabled'; }); };
+      } else {
+        const tt = [...(v.textTracks || [])].filter(t => t.kind === 'subtitles' || t.kind === 'captions');
+        tt.forEach(t => subs.push({ label: t.label || t.language || 'Legenda', on: t.mode === 'showing', pick: () => { tt.forEach(x => { x.mode = 'disabled'; }); t.mode = 'showing'; } }));
+        noSub = () => { tt.forEach(x => { x.mode = 'disabled'; }); };
+      }
+      if (v.audioTracks && v.audioTracks.length > 1) {
+        for (let i = 0; i < v.audioTracks.length; i++) {
+          const t = v.audioTracks[i];
+          audio.push({ label: t.label || t.language || ('Áudio ' + (i + 1)), on: !!t.enabled, pick: () => { for (let j = 0; j < v.audioTracks.length; j++) v.audioTracks[j].enabled = (j === i); } });
+        }
+      }
+      p.innerHTML = '<div class="tp-head"><b>Áudio e legenda</b><button type="button" class="tp-x" aria-label="Fechar">✕</button></div>';
+      p.querySelector('.tp-x').onclick = () => p.classList.remove('show');
+      const addGroup = (title, items, emptyMsg, offFn) => {
+        const g = document.createElement('div'); g.className = 'tp-group';
+        g.innerHTML = `<div class="tp-title">${title}</div>`;
+        if (!items.length && !offFn) { const m = document.createElement('div'); m.className = 'tp-empty'; m.textContent = emptyMsg; g.appendChild(m); }
+        if (offFn) {
+          const o = document.createElement('button'); o.type = 'button'; o.className = 'tp-opt';
+          const anyOn = items.some(i => i.on);
+          o.textContent = (!anyOn ? '● ' : '○ ') + 'Sem legenda';
+          o.onclick = () => { offFn(); buildTrackPanel(); };
+          g.appendChild(o);
+        }
+        items.forEach(it => {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'tp-opt';
+          b.textContent = (it.on ? '● ' : '○ ') + it.label;
+          b.onclick = () => { it.pick(); buildTrackPanel(); };
+          g.appendChild(b);
+        });
+        p.appendChild(g);
+      };
+      addGroup('Áudio', audio, 'Este conteúdo só tem uma faixa de áudio.', null);
+      addGroup('Legenda', subs, '', noSub);
+      const f = document.createElement('div'); f.className = 'tp-group';
+      f.innerHTML = '<div class="tp-title">Legenda do seu aparelho</div><label class="tp-file">Escolher arquivo .srt ou .vtt<input type="file" accept=".srt,.vtt" hidden></label>';
+      f.querySelector('input').onchange = async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const txt = srtToVtt(decodeSub(await file.arrayBuffer()));
+        const url = URL.createObjectURL(new Blob([txt], { type: 'text/vtt' }));
+        v.querySelectorAll('track').forEach(t => t.remove());
+        const tr = document.createElement('track');
+        tr.kind = 'subtitles'; tr.label = file.name; tr.srclang = 'pt'; tr.src = url; tr.default = true;
+        v.appendChild(tr);
+        if (hlsInstance) hlsInstance.subtitleDisplay = false;
+        setTimeout(() => { tr.track.mode = 'showing'; buildTrackPanel(); }, 80);
+        showToast('Legenda carregada');
+      };
+      p.appendChild(f);
+    }
 
     /* ===== Continuar assistindo + episódios assistidos ===== */
     const PROG_KEY = 'lissaplay_progress_v1';
@@ -1946,12 +2121,22 @@
       if (!streamUrl) return;
 
       if (typeof closePreview === 'function' && document.getElementById('livePreview')?.classList.contains('open')) closePreview();
+      if (item.type === 'live') {
+        if (!keepZap) prepareZap(item);
+        keepZap = false;
+        currentLiveId = item.id;
+        playingLive = true;
+        saveLastLive(item);
+      } else { playingLive = false; }
+      updateZapUI(item);
       updateNextEpUI(item);
       document.getElementById('playerTitle').textContent = item.name;
       document.getElementById('playerCat').textContent = item.category;
       document.getElementById('playerOverlay').classList.add('open');
 
       const video = document.getElementById('videoEl');
+      video.querySelectorAll('track').forEach(t => t.remove());
+      document.getElementById('trackPanel').classList.remove('show');
       const startAt = getResumePos(item);
       video.onloadedmetadata = () => { if (startAt > 5) { try { video.currentTime = startAt; } catch (e) {} } };
       if (startAt > 5) showToast('Retomando de ' + fmtDur(startAt));
@@ -1989,14 +2174,76 @@
       el.type = el.type === 'password' ? 'text' : 'password';
     }
 
+    const LISTS_KEY = 'lissaplay_lists_v1';
+    function listId(l) { return l.mode === 'xtream' ? 'x|' + l.base + '|' + l.user : 'm|' + l.url; }
+    function getLists() { const a = lsGet(LISTS_KEY); return Array.isArray(a) ? a : []; }
+    function saveListEntry(l) {
+      if (!l || !l.mode) return;
+      const id = listId(l);
+      const arr = getLists().filter(x => x.id !== id);
+      arr.unshift({ ...l, id });
+      lsSet(LISTS_KEY, arr.slice(0, 12));
+    }
+    function listLabel(l) {
+      if (l.mode === 'xtream') return (l.name || 'Lista') + ' · ' + l.user;
+      let h = 'Lista M3U';
+      try { h = 'M3U · ' + new URL(l.url).host; } catch (e) {}
+      return h;
+    }
+    function renderSavedLists() {
+      const box = document.getElementById('savedLists');
+      if (!box) return;
+      const arr = getLists();
+      if (!arr.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      box.classList.remove('hidden');
+      box.innerHTML = '<div class="sl-title">Suas listas salvas</div><div class="sl-chips"></div>';
+      const wrap = box.querySelector('.sl-chips');
+      const activeId = lastLogin ? listId(lastLogin) : null;
+      arr.forEach(l => {
+        const chip = document.createElement('div');
+        chip.className = 'sl-chip' + (l.id === activeId ? ' active' : '');
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'sl-go focusable';
+        b.textContent = (l.id === activeId ? '✓ ' : '') + listLabel(l);
+        b.onclick = () => useList(l);
+        const x = document.createElement('button');
+        x.type = 'button'; x.className = 'sl-x'; x.setAttribute('aria-label', 'Remover lista'); x.textContent = '✕';
+        x.onclick = () => {
+          lsSet(LISTS_KEY, getLists().filter(y => y.id !== l.id));
+          const cur = lsGet(LOGIN_KEY);
+          if (cur && listId(cur) === l.id) lsDel(LOGIN_KEY);
+          renderSavedLists();
+        };
+        chip.append(b, x);
+        wrap.appendChild(chip);
+      });
+    }
+    function useList(l) {
+      if (l.mode === 'xtream') {
+        document.getElementById('xtName').value = l.name || 'Lissa Tv';
+        document.getElementById('xtUrl').value = l.base || '';
+        document.getElementById('xtUser').value = l.user || '';
+        document.getElementById('xtPass').value = l.pass || '';
+        switchLoginTab('xtream');
+        connectXtream();
+      } else {
+        switchLoginTab('m3uurl');
+        document.getElementById('m3uLinkInput').value = l.url || '';
+        connectM3uUrl();
+      }
+    }
+
     function persistLogin() {
       const remember = document.getElementById('rememberLogin');
-      if (lastLogin && remember && remember.checked) lsSet(LOGIN_KEY, lastLogin);
+      if (lastLogin && remember && remember.checked) { lsSet(LOGIN_KEY, lastLogin); saveListEntry(lastLogin); }
       else if (remember && !remember.checked) lsDel(LOGIN_KEY);
+      renderSavedLists();
     }
 
     function forgetLogin() {
       lsDel(LOGIN_KEY);
+      lsDel(LISTS_KEY);
+      renderSavedLists();
       ['xtUrl', 'xtUser', 'xtPass', 'm3uLinkInput'].forEach(id => { document.getElementById(id).value = ''; });
       document.getElementById('forgetBtn').classList.add('hidden');
       setStatus('Dados salvos apagados deste aparelho.', 'loading');
@@ -2172,7 +2419,10 @@
       startHero();
 
       const saved = lsGet(LOGIN_KEY);
+      if (saved) saveListEntry(saved);
+      renderSavedLists();
       if (!saved) return;
+      autoEntering = true;
       document.getElementById('forgetBtn').classList.remove('hidden');
       if (saved.mode === 'xtream') {
         document.getElementById('xtName').value = saved.name || 'Lissa Tv';
@@ -2201,9 +2451,12 @@
         hlsInstance = null;
       }
       document.getElementById('playerOverlay').classList.remove('open');
+      playingLive = false;
+      document.getElementById('trackPanel')?.classList.remove('show');
       video.onended = null;
       document.getElementById('nextEpBig')?.classList.remove('show');
       renderContinue();
+      renderLastLive();
     }
   </script>
   <style>
