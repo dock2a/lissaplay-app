@@ -436,7 +436,7 @@
       backdrop-filter: blur(14px);
       border-top: 1px solid var(--border-glow);
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       z-index: 50;
     }
 
@@ -703,6 +703,35 @@
     .next-big-btn { padding: 16px 28px; border: none; border-radius: 14px; background: linear-gradient(90deg, #00D2FF, #0066FF); color: #04101f; font-size: 18px; font-weight: 800; cursor: pointer; }
     .next-big-btn:focus-visible, .next-big-btn:hover { outline: 3px solid #fff; outline-offset: 3px; }
     .next-big-close { background: none; border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 10px; padding: 8px 16px; cursor: pointer; }
+
+    .continue-row { margin: 6px 0 14px; }
+    .cont-title { font-size: 15px; font-weight: 800; margin-bottom: 8px; }
+    .cont-scroll { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: thin; }
+    .cont-card { position: relative; flex: 0 0 132px; cursor: pointer; border-radius: 12px; }
+    .cont-card:focus-visible, .cont-card:hover { outline: 2px solid var(--cyan-neon); outline-offset: 3px; }
+    .cont-thumb { position: relative; aspect-ratio: 2/3; border-radius: 12px; overflow: hidden; background: #111C38; border: 1px solid var(--border-glow); }
+    .cont-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; position: relative; z-index: 1; }
+    .cont-fb { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; text-align: center; font-size: 12px; font-weight: 700; color: var(--cyan-neon); }
+    .cont-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(0,0,0,.6); z-index: 2; }
+    .cont-bar div { height: 100%; background: linear-gradient(90deg, #00D2FF, #0066FF); }
+    .cont-name { margin-top: 6px; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cont-sub { font-size: 11px; color: var(--cyan-neon); }
+    .cont-x { position: absolute; top: 6px; right: 6px; z-index: 3; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.65); color: #fff; font-size: 12px; cursor: pointer; }
+    .cont-x:hover, .cont-x:focus-visible { background: #e11d48; outline: none; }
+    .media-grid.guide-list { display: flex !important; flex-direction: column; gap: 8px; }
+    .guide-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg-elevated); border: 1px solid var(--border-glow); cursor: pointer; }
+    .guide-row:hover, .guide-row:focus-visible { border-color: var(--cyan-neon); outline: none; }
+    .guide-row.selected { outline: 2px solid var(--cyan-neon); box-shadow: 0 0 18px rgba(0,210,255,.4); }
+    .gr-logo { flex: 0 0 64px; height: 44px; border-radius: 8px; background: #111C38; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .gr-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .gr-main { flex: 0 0 26%; min-width: 0; }
+    .gr-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gr-cat { font-size: 12px; color: #94A3B8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gr-epg { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .gr-now { font-size: 13px; color: #7FD8FF; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gr-fill { height: 100%; width: 0; background: linear-gradient(90deg, #00D2FF, #0066FF); }
+    .gr-next { font-size: 12px; color: #CBD5E1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 700px) { .guide-row { flex-wrap: wrap; } .gr-main { flex: 1 1 calc(100% - 80px); } .gr-epg { flex: 1 1 100%; } .nav-item span:last-child { font-size: 10px; } }
 </style>
 </head>
 <body>
@@ -878,6 +907,7 @@
         <input type="search" id="searchInput" class="form-input" placeholder="Buscar canal, filme ou série na sua lista..." oninput="resetAndRender()" />
       </div>
 
+      <div id="continueRow" class="continue-row hidden"></div>
       <div class="pills-wrap">
         <button type="button" class="pills-arrow left hidden" id="pillsLeft" aria-label="Categorias anteriores" onclick="scrollPills(-1)">&#8249;</button>
         <div id="categoryPills" class="category-pills"></div>
@@ -915,6 +945,7 @@
     <button class="nav-item" id="nav-movies" onclick="switchSection('movies')"><span>🎬</span><span>Filmes</span></button>
     <button class="nav-item" id="nav-series" onclick="switchSection('series')"><span>🎞️</span><span>Séries</span></button>
     <button class="nav-item" id="nav-kids" onclick="switchSection('kids')"><span>🧸</span><span>Infantil</span></button>
+    <button class="nav-item" id="nav-guide" onclick="switchSection('guide')"><span>📋</span><span>Guia</span></button>
     <button class="nav-item" id="nav-fav" onclick="switchSection('fav')"><span>❤️</span><span>Favoritos</span></button>
   </nav>
 
@@ -1149,7 +1180,7 @@
         const all = [...catalog.live, ...catalog.movies, ...catalog.series];
         out = all.filter(item => KIDS_ALL_RE.test((item.category || '') + ' ' + (item.name || '')));
       } else {
-        out = catalog[currentSection] || [];
+        out = currentSection === 'guide' ? catalog.live : (catalog[currentSection] || []);
       }
       return blocked.size ? out.filter(i => !blocked.has(i.category)) : out;
     }
@@ -1286,6 +1317,7 @@
     }
 
     function makeCard(item) {
+      if (currentSection === 'guide') return makeGuideRow(item);
       const isFav = favorites.includes(item.id);
       const card = document.createElement('div');
       card.className = 'media-card focusable';
@@ -1335,7 +1367,11 @@
       if (query) list = list.filter(i => (i.name || '').toLowerCase().includes(query) || (i.category || '').toLowerCase().includes(query));
       renderList = list;
       renderedCount = 0;
-      document.getElementById('mediaGrid').innerHTML = '';
+      epgQ.length = 0;
+      const gridEl = document.getElementById('mediaGrid');
+      gridEl.classList.toggle('guide-list', currentSection === 'guide');
+      gridEl.innerHTML = '';
+      renderContinue();
       appendChunk();
       fillViewport();
     }
@@ -1360,6 +1396,208 @@
       renderItems();
     }
 
+
+
+    /* ===== Continuar assistindo + episódios assistidos ===== */
+    const PROG_KEY = 'lissaplay_progress_v1';
+    let progCache = null;
+    function getProg() {
+      if (progCache) return progCache;
+      try {
+        const p = JSON.parse(localStorage.getItem(PROG_KEY) || 'null');
+        progCache = (p && p.cont && p.pos && p.watched) ? p : { cont: {}, pos: {}, watched: {} };
+      } catch (e) { progCache = { cont: {}, pos: {}, watched: {} }; }
+      return progCache;
+    }
+    function saveProg() {
+      const p = getProg();
+      const ck = Object.keys(p.cont);
+      if (ck.length > 20) ck.sort((a, b) => p.cont[a].u - p.cont[b].u).slice(0, ck.length - 20).forEach(k => delete p.cont[k]);
+      const pk = Object.keys(p.pos);
+      if (pk.length > 300) pk.sort((a, b) => p.pos[a].u - p.pos[b].u).slice(0, pk.length - 300).forEach(k => delete p.pos[k]);
+      try { localStorage.setItem(PROG_KEY, JSON.stringify(p)); } catch (e) {}
+    }
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function fmtDur(sec) {
+      sec = Math.max(0, Math.floor(sec || 0));
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      return (h ? h + ':' + pad2(m) : m) + ':' + pad2(s);
+    }
+    function epKey(seriesId, sk, n) { return 'ep:' + seriesId + ':' + sk + ':' + n; }
+    function isWatched(key) { return !!getProg().watched[key]; }
+    function itemProgKey(item) {
+      const c = item.epCtx;
+      if (c) { const e = c.flat[c.i]; return epKey(c.base.seriesId, e.sk, e.epNum); }
+      return item.id;
+    }
+    function itemContKey(item) { return item.epCtx ? 'ser_' + item.epCtx.base.seriesId : item.id; }
+    function getResumePos(item) {
+      if (item.type === 'live') return 0;
+      const p = getProg().pos[itemProgKey(item)];
+      return p ? p.t : 0;
+    }
+    function epEntry(base, e, key, t, d, isNext) {
+      return {
+        key, t, d, u: Date.now(), kind: 'ep', next: !!isNext,
+        snap: { id: base.id, name: base.name, logo: base.logo, category: base.category, type: 'series', seriesId: base.seriesId, xtBase: base.xtBase, xtUser: base.xtUser, xtPass: base.xtPass },
+        ep: { sk: e.sk, epNum: e.epNum }
+      };
+    }
+    function buildContEntry(item, key, t, d) {
+      if (item.epCtx) { const c = item.epCtx; return epEntry(c.base, c.flat[c.i], key, t, d, false); }
+      return { key, t, d, u: Date.now(), kind: 'movie', snap: { id: item.id, name: item.name, logo: item.logo, category: item.category, type: 'movies', sid: item.sid, url: item.url, rating: item.rating } };
+    }
+
+    let trk = null;
+    function startTracking(item, video) {
+      trk = null;
+      video.ontimeupdate = null;
+      if (item.type === 'live' || !item.url) return;
+      trk = { item, key: itemProgKey(item), last: 0, done: false };
+      video.ontimeupdate = () => {
+        const n = Date.now();
+        if (n - trk.last < 4000) return;
+        trk.last = n;
+        recordProgress(video);
+      };
+    }
+    function markDone() {
+      if (!trk || trk.done) return;
+      trk.done = true;
+      const p = getProg(), item = trk.item, key = trk.key, ck = itemContKey(item);
+      p.watched[key] = true;
+      delete p.pos[key];
+      delete p.cont[ck];
+      if (item.epCtx) {
+        const c = item.epCtx, nx = c.flat[c.i + 1];
+        if (nx) p.cont[ck] = epEntry(c.base, nx, epKey(c.base.seriesId, nx.sk, nx.epNum), 0, 0, true);
+      }
+      saveProg();
+    }
+    function recordProgress(video) {
+      if (!trk || trk.done) return;
+      const t = video.currentTime, d = video.duration;
+      if (!isFinite(d) || d <= 0 || !isFinite(t)) return;
+      if (t >= d - 60 || t / d >= 0.95) { markDone(); return; }
+      if (t < 30) return;
+      const p = getProg();
+      p.pos[trk.key] = { t, u: Date.now() };
+      p.cont[itemContKey(trk.item)] = buildContEntry(trk.item, trk.key, t, d);
+      saveProg();
+    }
+    function flushProgress(video) { recordProgress(video); trk = null; }
+
+    async function resumeEpisode(entry) {
+      const b = entry.snap;
+      try {
+        const q = encodeURIComponent;
+        const info = await fetch(`${b.xtBase}/player_api.php?username=${q(b.xtUser)}&password=${q(b.xtPass)}&action=get_series_info&series_id=${q(b.seriesId)}`).then(r => r.json());
+        const eps = info.episodes || {}, flat = [];
+        Object.keys(eps).forEach(sk => {
+          (Array.isArray(eps[sk]) ? eps[sk] : []).forEach((ep, i) => {
+            const n = ep.episode_num || (i + 1);
+            flat.push({ sk, epNum: n, title: ep.title || '', url: `${b.xtBase}/series/${q(b.xtUser)}/${q(b.xtPass)}/${q(ep.id)}.${q(ep.container_extension || 'mp4')}` });
+          });
+        });
+        const i = flat.findIndex(f => String(f.sk) === String(entry.ep.sk) && String(f.epNum) === String(entry.ep.epNum));
+        if (i < 0) { alert('Não encontrei esse episódio na lista.'); return; }
+        playEpisode(b, flat, i);
+      } catch (e) { alert('Não foi possível abrir o episódio.'); }
+    }
+
+    function renderContinue() {
+      const box = document.getElementById('continueRow');
+      if (!box) return;
+      const q = (document.getElementById('searchInput').value || '').trim();
+      const p = getProg();
+      const entries = Object.entries(p.cont).sort((a, b) => b[1].u - a[1].u);
+      if (!entries.length || q || currentCategory !== 'ALL' || currentSection === 'guide') { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      box.classList.remove('hidden');
+      box.innerHTML = '<div class="cont-title">▶ Continuar assistindo</div><div class="cont-scroll"></div>';
+      const sc = box.querySelector('.cont-scroll');
+      entries.forEach(([ck, en]) => {
+        const card = document.createElement('div');
+        card.className = 'cont-card focusable';
+        card.tabIndex = 0;
+        const pct = en.d > 0 ? Math.min(100, en.t / en.d * 100) : 0;
+        const sub = en.kind === 'ep'
+          ? (en.next ? `Próximo: T${en.ep.sk} E${en.ep.epNum}` : `T${en.ep.sk} E${en.ep.epNum} · ${fmtDur(en.t)}`)
+          : `${fmtDur(en.t)} de ${fmtDur(en.d)}`;
+        card.innerHTML = `
+          <div class="cont-thumb">${en.snap.logo ? `<img src="${escHtml(en.snap.logo)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ''}<span class="cont-fb">${escHtml(en.snap.name)}</span><div class="cont-bar"><div style="width:${pct}%"></div></div></div>
+          <div class="cont-name">${escHtml(en.snap.name)}</div>
+          <div class="cont-sub">${escHtml(sub)}</div>
+          <button type="button" class="cont-x" aria-label="Remover da lista">✕</button>`;
+        const open = () => { if (en.kind === 'ep') resumeEpisode(en); else playItem(en.snap); };
+        card.onclick = open;
+        card.onkeydown = (e) => { if (e.key === 'Enter') open(); };
+        card.querySelector('.cont-x').onclick = (e) => { e.stopPropagation(); delete getProg().cont[ck]; saveProg(); renderContinue(); };
+        sc.appendChild(card);
+      });
+    }
+
+    /* ===== Guia de programação ===== */
+    const epgCache = new Map();
+    let epgActive = 0;
+    const epgQ = [];
+    let guideObserver = null;
+
+    function pickNowNext(list) {
+      if (!list || !list.length) return null;
+      const now = Date.now() / 1000;
+      let idx = list.findIndex(e => Number(e.start_timestamp) <= now && now < Number(e.stop_timestamp));
+      if (idx < 0) idx = list.findIndex(e => String(e.now_playing) === '1');
+      if (idx < 0) idx = 0;
+      return { cur: list[idx], nxt: list[idx + 1] || null };
+    }
+    function epgFor(sid) {
+      const c = epgCache.get(sid);
+      if (c && Date.now() - c.ts < 300000) return Promise.resolve(c.v);
+      return new Promise(res => { epgQ.push({ sid, res }); pumpEpg(); });
+    }
+    function pumpEpg() {
+      while (epgActive < 4 && epgQ.length) {
+        const j = epgQ.shift();
+        epgActive++;
+        xtApi('get_short_epg', '&stream_id=' + encodeURIComponent(j.sid) + '&limit=3')
+          .then(d => pickNowNext(d && d.epg_listings))
+          .catch(() => null)
+          .then(v => { epgCache.set(j.sid, { ts: Date.now(), v }); epgActive--; j.res(v); pumpEpg(); });
+      }
+    }
+    function makeGuideRow(item) {
+      const row = document.createElement('div');
+      row.className = 'guide-row focusable';
+      row.tabIndex = 0;
+      if (item.id === selectedLiveId) row.classList.add('selected');
+      row.innerHTML = `
+        <div class="gr-logo">${item.logo ? `<img src="${escHtml(item.logo)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ''}</div>
+        <div class="gr-main"><div class="gr-name">${escHtml(item.name)}</div><div class="gr-cat">${escHtml(item.category)}</div></div>
+        <div class="gr-epg"><div class="gr-now">Carregando...</div><div class="lv-bar"><div class="gr-fill"></div></div><div class="gr-next"></div></div>`;
+      row.onclick = () => onCardClick(item, row);
+      row.onkeydown = (e) => { if (e.key === 'Enter') onCardClick(item, row); };
+      row._item = item;
+      if (!guideObserver && 'IntersectionObserver' in window) {
+        guideObserver = new IntersectionObserver((ents) => ents.forEach(en => {
+          if (en.isIntersecting) { guideObserver.unobserve(en.target); fillGuideRow(en.target); }
+        }), { rootMargin: '300px' });
+      }
+      if (guideObserver) guideObserver.observe(row); else setTimeout(() => fillGuideRow(row), 0);
+      return row;
+    }
+    function fillGuideRow(row) {
+      const item = row._item;
+      const now = row.querySelector('.gr-now'), nxt = row.querySelector('.gr-next'), fill = row.querySelector('.gr-fill');
+      if (!xtCfg || !item.sid) { now.textContent = 'Guia disponível só em listas Xtream.'; return; }
+      epgFor(item.sid).then(v => {
+        if (!row.isConnected) return;
+        if (!v) { now.textContent = 'Sem programação informada.'; return; }
+        const st = Number(v.cur.start_timestamp), en = Number(v.cur.stop_timestamp);
+        now.textContent = (b64text(v.cur.title) || 'Sem título') + (st && en ? '  ' + fmtTime(st) + ' - ' + fmtTime(en) : '');
+        if (st && en && en > st) fill.style.width = Math.max(0, Math.min(100, (Date.now() / 1000 - st) / (en - st) * 100)) + '%';
+        if (v.nxt) nxt.textContent = 'Depois: ' + (b64text(v.nxt.title) || 'Sem título') + (v.nxt.start_timestamp ? '  ' + fmtTime(Number(v.nxt.start_timestamp)) : '');
+      });
+    }
 
     /* ===== Clique nos cards: filme -> detalhes, canal -> prévia ===== */
     function onCardClick(item, card) {
@@ -1493,7 +1731,7 @@
       stopMini();
       document.getElementById('livePreview')?.classList.remove('open');
       selectedLiveId = null; previewItem = null;
-      document.querySelectorAll('.media-card.selected').forEach(c => c.classList.remove('selected'));
+      document.querySelectorAll('.media-card.selected, .guide-row.selected').forEach(c => c.classList.remove('selected'));
     }
 
     function openFullFromPreview() {
@@ -1506,7 +1744,7 @@
     function fmtTime(ts) { try { return new Date(ts * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
 
     function selectLive(item, card) {
-      document.querySelectorAll('.media-card.selected').forEach(c => c.classList.remove('selected'));
+      document.querySelectorAll('.media-card.selected, .guide-row.selected').forEach(c => c.classList.remove('selected'));
       if (card) card.classList.add('selected');
       selectedLiveId = item.id; previewItem = item;
       const box = ensurePreview();
@@ -1672,8 +1910,11 @@
 
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.textContent = `Ep. ${epNum}${ep.title ? ` - ${ep.title}` : ''}`;
-          btn.style.cssText = 'text-align:left;padding:12px 14px;border:1px solid #3f3f46;border-radius:8px;background:#18181b;color:#fff;font-size:14px;cursor:pointer;';
+          const eKey = epKey(item.seriesId, seasonKey, epNum);
+          const eDone = isWatched(eKey);
+          const ePos = getProg().pos[eKey];
+          btn.textContent = `${eDone ? '✓ ' : ''}Ep. ${epNum}${ep.title ? ` - ${ep.title}` : ''}${(!eDone && ePos) ? '  · parou em ' + fmtDur(ePos.t) : ''}`;
+          btn.style.cssText = 'text-align:left;padding:12px 14px;border:1px solid #3f3f46;border-radius:8px;background:#18181b;color:#fff;font-size:14px;cursor:pointer;' + (eDone ? 'opacity:.55;' : '');
           btn.onclick = () => {
             modal.remove();
             playEpisode(item, flat, baseIdx[seasonKey] + idx);
@@ -1711,6 +1952,10 @@
       document.getElementById('playerOverlay').classList.add('open');
 
       const video = document.getElementById('videoEl');
+      const startAt = getResumePos(item);
+      video.onloadedmetadata = () => { if (startAt > 5) { try { video.currentTime = startAt; } catch (e) {} } };
+      if (startAt > 5) showToast('Retomando de ' + fmtDur(startAt));
+      startTracking(item, video);
       if (hlsInstance) {
         hlsInstance.destroy();
         hlsInstance = null;
@@ -1947,6 +2192,8 @@
 
     function closePlayer() {
       const video = document.getElementById('videoEl');
+      try { flushProgress(video); } catch (e) {}
+      video.ontimeupdate = null;
       video.pause();
       video.src = '';
       if (hlsInstance) {
@@ -1956,6 +2203,7 @@
       document.getElementById('playerOverlay').classList.remove('open');
       video.onended = null;
       document.getElementById('nextEpBig')?.classList.remove('show');
+      renderContinue();
     }
   </script>
   <style>
