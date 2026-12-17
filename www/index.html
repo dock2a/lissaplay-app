@@ -436,7 +436,7 @@
       backdrop-filter: blur(14px);
       border-top: 1px solid var(--border-glow);
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
+      grid-template-columns: repeat(7, 1fr);
       z-index: 50;
     }
 
@@ -757,6 +757,35 @@
     .tp-opt:hover, .tp-opt:focus-visible { border-color: var(--cyan-neon); outline: none; }
     .tp-empty { font-size: 13px; color: #94A3B8; }
     .tp-file { display: block; text-align: center; padding: 10px 12px; border-radius: 10px; border: 1px dashed rgba(0,210,255,.6); color: #BFEFFF; font-size: 14px; cursor: pointer; }
+
+    .rec-hide { display: none !important; }
+    .rec-view { display: flex; flex-direction: column; gap: 10px; }
+    .rv-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; align-items: baseline; font-size: 18px; }
+    .rv-head span { font-size: 12px; color: #94A3B8; }
+    .rv-title { margin-top: 8px; font-size: 13px; font-weight: 800; color: #7FD8FF; text-transform: uppercase; letter-spacing: .5px; }
+    .rv-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px; border-radius: 12px; background: var(--bg-elevated); border: 1px solid var(--border-glow); }
+    .rv-live { border-color: #ff3b5c; }
+    .rv-main { flex: 1 1 220px; min-width: 0; }
+    .rv-name { font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+    .rv-sub { font-size: 12px; color: #94A3B8; margin-top: 2px; }
+    .rv-btn { padding: 9px 14px; border-radius: 10px; border: 1px solid rgba(0,210,255,.4); background: #111C38; color: #F8FAFC; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .rv-play { background: linear-gradient(90deg, #00D2FF, #0066FF); border: none; color: #04101f; }
+    .rv-del:hover { background: #e11d48; }
+    .rv-btn:focus-visible, .rv-btn:hover { outline: 2px solid #fff; outline-offset: 2px; }
+    .rv-empty { font-size: 14px; color: #94A3B8; padding: 14px 4px; }
+    #recBar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 10002; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 999px; background: rgba(30,6,14,.95); border: 1px solid #ff3b5c; color: #fff; font-size: 12px; font-weight: 700; max-width: calc(100vw - 20px); box-shadow: 0 8px 28px rgba(0,0,0,.6); }
+    #recBar #rbText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #recBar button { background: #ff3b5c; border: none; color: #fff; font-weight: 800; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+    .rb-dot { width: 10px; height: 10px; border-radius: 50%; background: #ff3b5c; flex: 0 0 auto; animation: rbPulse 1s infinite; }
+    @keyframes rbPulse { 50% { opacity: .25; } }
+    .lv-rec { margin-top: 4px; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,59,92,.6); background: rgba(255,59,92,.14); color: #FF8CA0; font-weight: 800; font-size: 13px; cursor: pointer; }
+    .lv-rec:hover, .lv-rec:focus-visible { background: rgba(255,59,92,.32); outline: none; }
+    .rm-box { max-width: 520px; }
+    .rm-body { display: flex; flex-direction: column; gap: 8px; }
+    .rm-opt { text-align: left; padding: 12px 14px; border-radius: 10px; border: 1px solid #1E2A4A; background: #111C38; color: #F8FAFC; font-size: 14px; cursor: pointer; }
+    .rm-opt:hover, .rm-opt:focus-visible { border-color: var(--cyan-neon); outline: none; }
+    .rm-note { font-size: 12px; color: #94A3B8; }
+    .rm-warn { font-size: 13px; color: #FF8CA0; }
 </style>
 </head>
 <body>
@@ -941,6 +970,7 @@
         <button type="button" class="pills-arrow right hidden" id="pillsRight" aria-label="Próximas categorias" onclick="scrollPills(1)">&#8250;</button>
       </div>
       <div id="catActionBar" class="cat-action-bar hidden"></div>
+      <div id="recView" class="rec-view hidden"></div>
       <div id="mediaGrid" class="media-grid"></div>
       <button id="loadMoreBtn" class="load-more-btn hidden" onclick="loadMoreItems()">Carregar mais itens (+60)</button>
     </section>
@@ -953,6 +983,7 @@
         <div id="playerCat" style="font-size:12px;color:var(--cyan-neon);">Ao Vivo</div>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+        <button class="icon-btn" id="recBtn" style="display:none;" type="button" onclick="openRecMenu(lsGet(LASTLIVE_KEY))">⏺ Gravar</button>
         <button class="icon-btn" id="zapPrev" style="display:none;" type="button" onclick="zap(-1)">⏮ Canal anterior</button>
         <button class="icon-btn" id="zapNext" style="display:none;" type="button" onclick="zap(1)">Próximo canal ⏭</button>
         <button class="icon-btn" id="trackBtn" type="button" onclick="toggleTrackPanel()">🔊 Áudio / Legenda</button>
@@ -977,6 +1008,7 @@
     <button class="nav-item" id="nav-series" onclick="switchSection('series')"><span>🎞️</span><span>Séries</span></button>
     <button class="nav-item" id="nav-kids" onclick="switchSection('kids')"><span>🧸</span><span>Infantil</span></button>
     <button class="nav-item" id="nav-guide" onclick="switchSection('guide')"><span>📋</span><span>Guia</span></button>
+    <button class="nav-item" id="nav-rec" onclick="switchSection('rec')"><span>⏺</span><span>Gravações</span></button>
     <button class="nav-item" id="nav-fav" onclick="switchSection('fav')"><span>❤️</span><span>Favoritos</span></button>
   </nav>
 
@@ -1229,6 +1261,16 @@
       document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
       const activeNav = document.getElementById('nav-' + sec);
       if (activeNav) activeNav.classList.add('active');
+      const isRec = sec === 'rec';
+      document.querySelectorAll('.pills-wrap, .search-bar, #catActionBar, #lp-categories-toolbar, #mediaGrid, #loadMoreBtn').forEach(el => el.classList.toggle('rec-hide', isRec));
+      document.getElementById('recView').classList.toggle('hidden', !isRec);
+      if (isRec) {
+        closePreview();
+        document.getElementById('lastLiveBar').classList.add('hidden');
+        document.getElementById('continueRow').classList.add('hidden');
+        renderRecView();
+        return;
+      }
       renderCategories();
       renderItems();
     }
@@ -1416,6 +1458,7 @@
 
     // carrega automaticamente ao rolar
     function fillViewport() {
+      if (currentSection === 'rec') return;
       const btn = document.getElementById('loadMoreBtn');
       let guard = 0;
       while (renderedCount < renderList.length && guard++ < 50 && btn.getBoundingClientRect().top < window.innerHeight + 500) appendChunk();
@@ -1437,6 +1480,307 @@
 
 
 
+
+    /* ===== Gravação de canais ao vivo ===== */
+    const SCHED_KEY = 'lissatv_sched_v1';
+    const IS_NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    let rec = null;
+    let _recDb = null;
+
+    function recDb() {
+      if (_recDb) return Promise.resolve(_recDb);
+      return new Promise((res, rej) => {
+        const r = indexedDB.open('lissatv_rec', 1);
+        r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('meta', { keyPath: 'id' }); d.createObjectStore('chunks', { keyPath: ['rid', 'n'] }); };
+        r.onsuccess = () => { _recDb = r.result; res(_recDb); };
+        r.onerror = () => rej(r.error);
+      });
+    }
+    function idbReq(store, mode, fn) {
+      return recDb().then(db => new Promise((res, rej) => {
+        const tx = db.transaction(store, mode);
+        const rq = fn(tx.objectStore(store));
+        tx.oncomplete = () => res(rq && rq.result);
+        tx.onerror = () => rej(tx.error);
+        tx.onabort = () => rej(tx.error);
+      }));
+    }
+    const idbPut = (s, v) => idbReq(s, 'readwrite', st => st.put(v));
+    const idbAll = (s) => idbReq(s, 'readonly', st => st.getAll());
+    function idbChunks(id) { return idbReq('chunks', 'readonly', st => st.getAll(IDBKeyRange.bound([id, 0], [id, Infinity]))); }
+    function idbDelRec(id) {
+      return recDb().then(db => new Promise((res, rej) => {
+        const tx = db.transaction(['meta', 'chunks'], 'readwrite');
+        tx.objectStore('meta').delete(id);
+        tx.objectStore('chunks').delete(IDBKeyRange.bound([id, 0], [id, Infinity]));
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      }));
+    }
+
+    function fmtSize(b) { return b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : Math.max(1, Math.round(b / 1048576)) + ' MB'; }
+    function fmtDate(ms) { return new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+    function fmtHMS(ms) { const s = Math.floor(ms / 1000); return pad2(Math.floor(s / 3600)) + ':' + pad2(Math.floor((s % 3600) / 60)) + ':' + pad2(s % 60); }
+
+    async function startRecording(item, endAt, title) {
+      if (rec) { showToast('Já existe uma gravação em andamento.'); return false; }
+      if (!window.MediaRecorder || !item || !item.url) { showToast('Este aparelho não permite gravar.'); return false; }
+      showToast('Iniciando a gravação...');
+      const video = document.createElement('video');
+      video.playsInline = true;
+      video.style.cssText = 'position:fixed;left:-9999px;top:0;width:320px;height:180px;opacity:0;pointer-events:none;';
+      document.body.appendChild(video);
+      let ac = null, dest = null;
+      try {
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        const src = ac.createMediaElementSource(video);
+        dest = ac.createMediaStreamDestination();
+        src.connect(dest);
+        ac.resume().catch(() => {});
+      } catch (e) { ac = null; dest = null; video.muted = true; }
+      let h = null;
+      if (item.url.includes('.m3u8') && window.Hls && Hls.isSupported()) {
+        h = new Hls({ maxBufferLength: 20 });
+        h.loadSource(item.url);
+        h.attachMedia(video);
+      } else { video.crossOrigin = 'anonymous'; video.src = item.url; }
+      video.play().catch(() => {});
+      await new Promise(res => { const t = setTimeout(res, 15000); video.addEventListener('playing', () => { clearTimeout(t); res(); }, { once: true }); });
+      const cap = video.captureStream || video.mozCaptureStream;
+      const cleanup = () => { try { h && h.destroy(); } catch (e) {} try { video.pause(); } catch (e) {} video.removeAttribute('src'); video.remove(); try { ac && ac.close(); } catch (e) {} };
+      if (!cap) { cleanup(); showToast('Este aparelho não permite gravar.'); return false; }
+      let vs;
+      try { vs = cap.call(video); } catch (e) { cleanup(); showToast('Este canal não permite gravação neste aparelho.'); return false; }
+      const tracks = [...vs.getVideoTracks()];
+      (dest ? dest.stream : vs).getAudioTracks().forEach(t => tracks.push(t));
+      if (!tracks.length) { cleanup(); showToast('Não consegui acessar a imagem do canal.'); return false; }
+      const mime = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+      let mr;
+      try { mr = new MediaRecorder(new MediaStream(tracks), mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : { videoBitsPerSecond: 2500000 }); }
+      catch (e) { cleanup(); showToast('Este aparelho não permite gravar.'); return false; }
+      const id = Date.now().toString(36);
+      const name = title || (item.name + ' · ' + fmtDate(Date.now()));
+      const r = { id, item, name, start: Date.now(), endAt, mr, mime: mr.mimeType || mime || 'video/webm', n: 0, size: 0, lastSize: 0, stalled: 0, ticks: 0, saving: Promise.resolve(), stopped: false, cleanup };
+      rec = r;
+      await idbPut('meta', { id, name, channel: item.name, start: r.start, dur: 0, size: 0, mime: r.mime, status: 'rec' }).catch(() => {});
+      mr.ondataavailable = (e) => {
+        if (!e.data || !e.data.size) return;
+        const n = r.n++;
+        r.size += e.data.size;
+        r.saving = r.saving.then(() => idbPut('chunks', { rid: id, n, blob: e.data })).catch(() => { stopRecording('Sem espaço para continuar gravando.'); });
+      };
+      mr.onstop = () => finishRecording(r);
+      mr.start(5000);
+      r.timer = setInterval(tickRec, 1000);
+      renderRecBar();
+      showToast('Gravando: ' + name);
+      return true;
+    }
+
+    function tickRec() {
+      const r = rec;
+      if (!r) return;
+      r.ticks++;
+      const now = Date.now();
+      if ((r.endAt && now >= r.endAt) || now - r.start > 6 * 3600 * 1000) { stopRecording(); return; }
+      if (r.ticks % 15 === 0) {
+        if (r.size === r.lastSize) r.stalled++; else r.stalled = 0;
+        r.lastSize = r.size;
+        if (r.stalled >= 4) { stopRecording('O canal parou de enviar imagem. Gravação encerrada.'); return; }
+      }
+      renderRecBar();
+    }
+
+    function stopRecording(msg) {
+      const r = rec;
+      if (!r || r.stopped) return;
+      r.stopped = true;
+      if (msg) showToast(msg);
+      try { r.mr.stop(); } catch (e) { finishRecording(r); }
+    }
+
+    async function finishRecording(r) {
+      clearInterval(r.timer);
+      try { await r.saving; } catch (e) {}
+      r.cleanup();
+      const dur = Date.now() - r.start;
+      try {
+        if (r.size > 0) await idbPut('meta', { id: r.id, name: r.name, channel: r.item.name, start: r.start, dur, size: r.size, mime: r.mime, status: 'ok' });
+        else await idbDelRec(r.id);
+      } catch (e) {}
+      rec = null;
+      renderRecBar();
+      if (currentSection === 'rec') renderRecView();
+      showToast(r.size > 0 ? 'Gravação salva: ' + r.name : 'Nada foi gravado.');
+    }
+
+    function renderRecBar() {
+      let bar = document.getElementById('recBar');
+      if (!rec) { if (bar) bar.remove(); return; }
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'recBar';
+        bar.innerHTML = '<span class="rb-dot"></span><span id="rbText"></span><button type="button" id="rbStop">■ Parar</button>';
+        document.body.appendChild(bar);
+        bar.querySelector('#rbStop').onclick = () => stopRecording();
+      }
+      document.getElementById('rbText').textContent = `GRAVANDO · ${rec.item.name} · ${fmtHMS(Date.now() - rec.start)} · ${fmtSize(rec.size)}`;
+    }
+
+    /* ----- agendamento ----- */
+    function getSched() { const a = lsGet(SCHED_KEY); return Array.isArray(a) ? a : []; }
+    function addSchedule(item, startMs, endMs, title) {
+      const l = getSched();
+      l.push({ sid: 's' + Date.now().toString(36), title, start: startMs, end: endMs, item: { id: item.id, name: item.name, logo: item.logo, category: item.category, sid: item.sid, url: item.url, type: 'live' } });
+      lsSet(SCHED_KEY, l);
+      showToast('Agendado: ' + title + ' às ' + fmtTime(startMs / 1000) + '. Deixe o app aberto.');
+      if (currentSection === 'rec') renderRecView();
+    }
+    function schedTick() {
+      const l = getSched();
+      if (!l.length) return;
+      const now = Date.now();
+      let changed = false;
+      const keep = [];
+      for (const s of l) {
+        if (now >= s.end) { changed = true; showToast('Gravação agendada perdida (app estava fechado): ' + s.title); continue; }
+        if (now >= s.start - 2000 && !rec) { changed = true; startRecording(s.item, s.end, s.title); continue; }
+        keep.push(s);
+      }
+      if (changed) { lsSet(SCHED_KEY, keep); if (currentSection === 'rec') renderRecView(); }
+    }
+
+    /* ----- menu "Gravar" ----- */
+    function closeRecMenu() { document.getElementById('recMenu')?.remove(); }
+    async function openRecMenu(item) {
+      closeRecMenu();
+      if (!item) return;
+      const back = document.createElement('div');
+      back.id = 'recMenu';
+      back.className = 'md-back';
+      back.style.zIndex = 10001;
+      back.onclick = (e) => { if (e.target === back) closeRecMenu(); };
+      back.innerHTML = `<div class="md-box rm-box" role="dialog" aria-modal="true"><div class="md-info"><div class="md-title">⏺ Gravar: ${escHtml(item.name)}</div><div class="rm-body">Carregando programação...</div><div class="rm-note">Deixe o aplicativo aberto durante a gravação. A imagem fica salva no próprio aparelho.</div><div class="md-actions"><button type="button" class="md-close rm-close">Cancelar</button></div></div></div>`;
+      document.body.appendChild(back);
+      back.querySelector('.rm-close').onclick = closeRecMenu;
+      const body = back.querySelector('.rm-body');
+      let epg = null;
+      if (xtCfg && item.sid) { try { epg = await epgFor(item.sid); } catch (e) {} }
+      if (!document.getElementById('recMenu')) return;
+      body.innerHTML = '';
+      const add = (label, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'rm-opt focusable'; b.textContent = label;
+        b.onclick = () => { closeRecMenu(); fn(); };
+        body.appendChild(b);
+      };
+      if (rec) {
+        const m = document.createElement('div'); m.className = 'rm-warn';
+        m.textContent = 'Já existe uma gravação em andamento (' + rec.item.name + ').';
+        body.appendChild(m);
+        add('■ Parar a gravação atual', () => stopRecording());
+      } else {
+        const now = Date.now();
+        if (epg && epg.cur && Number(epg.cur.stop_timestamp) * 1000 > now) {
+          const t = b64text(epg.cur.title) || 'programa atual';
+          const endMs = (Number(epg.cur.stop_timestamp) + 120) * 1000;
+          add(`⏺ Agora até o fim de "${t}" (${fmtTime(Number(epg.cur.stop_timestamp))})`, () => startRecording(item, endMs, t + ' · ' + item.name));
+        }
+        [[30, '30 minutos'], [60, '1 hora'], [120, '2 horas']].forEach(([m, lab]) => add(`⏺ Gravar agora por ${lab}`, () => startRecording(item, Date.now() + m * 60000, item.name + ' · ' + fmtDate(Date.now()))));
+      }
+      if (epg && epg.nxt && Number(epg.nxt.stop_timestamp) * 1000 > Date.now()) {
+        const t = b64text(epg.nxt.title) || 'próximo programa';
+        const st = Number(epg.nxt.start_timestamp), en = Number(epg.nxt.stop_timestamp);
+        add(`⏰ Agendar o próximo: "${t}" (${fmtTime(st)} - ${fmtTime(en)})`, () => addSchedule(item, st * 1000, (en + 120) * 1000, t + ' · ' + item.name));
+      }
+    }
+
+    /* ----- lista de gravações ----- */
+    async function renderRecView() {
+      const box = document.getElementById('recView');
+      if (!box) return;
+      let metas = [];
+      try { metas = (await idbAll('meta')) || []; } catch (e) {}
+      metas = metas.filter(m => m.status !== 'rec' || (rec && rec.id === m.id)).sort((a, b) => b.start - a.start);
+      const total = metas.reduce((n, m) => n + (m.size || 0), 0);
+      let quota = '';
+      try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); if (e.quota) quota = ' · espaço livre para o app: ' + fmtSize(Math.max(0, e.quota - e.usage)); } } catch (e) {}
+      box.innerHTML = `<div class="rv-head"><b>Gravações</b><span>${metas.filter(m => m.status === 'ok').length} salvas · ${fmtSize(total)}${quota}</span></div>`;
+      if (rec) {
+        const a = document.createElement('div'); a.className = 'rv-row rv-live';
+        a.innerHTML = `<div class="rv-main"><div class="rv-name">● Gravando agora: ${escHtml(rec.name)}</div><div class="rv-sub">${escHtml(rec.item.name)}</div></div><button type="button" class="rv-btn rv-del">■ Parar</button>`;
+        a.querySelector('button').onclick = () => stopRecording();
+        box.appendChild(a);
+      }
+      const sch = getSched();
+      if (sch.length) {
+        const t = document.createElement('div'); t.className = 'rv-title'; t.textContent = 'Agendadas';
+        box.appendChild(t);
+        sch.sort((a, b) => a.start - b.start).forEach(s => {
+          const row = document.createElement('div'); row.className = 'rv-row';
+          row.innerHTML = `<div class="rv-main"><div class="rv-name">⏰ ${escHtml(s.title)}</div><div class="rv-sub">${fmtDate(s.start)} até ${fmtTime(s.end / 1000)} · deixe o app aberto</div></div><button type="button" class="rv-btn rv-del">Cancelar</button>`;
+          row.querySelector('button').onclick = () => { lsSet(SCHED_KEY, getSched().filter(x => x.sid !== s.sid)); renderRecView(); };
+          box.appendChild(row);
+        });
+      }
+      const done = metas.filter(m => m.status === 'ok');
+      const t2 = document.createElement('div'); t2.className = 'rv-title'; t2.textContent = 'Salvas';
+      box.appendChild(t2);
+      if (!done.length) {
+        const e = document.createElement('div'); e.className = 'rv-empty';
+        e.textContent = 'Nenhuma gravação ainda. Abra um canal ao vivo e toque em "⏺ Gravar".';
+        box.appendChild(e);
+      }
+      done.forEach(m => {
+        const row = document.createElement('div'); row.className = 'rv-row';
+        row.innerHTML = `<div class="rv-main"><div class="rv-name">${escHtml(m.name)}</div><div class="rv-sub">${escHtml(m.channel)} · ${fmtDate(m.start)} · ${fmtHMS(m.dur)} · ${fmtSize(m.size)}</div></div>
+          <button type="button" class="rv-btn rv-play focusable">▶ Assistir</button>${IS_NATIVE ? '' : '<button type="button" class="rv-btn rv-save">⬇ Salvar</button>'}<button type="button" class="rv-btn rv-del">🗑</button>`;
+        row.querySelector('.rv-play').onclick = () => playRecording(m);
+        const sv = row.querySelector('.rv-save'); if (sv) sv.onclick = () => saveRecording(m);
+        row.querySelector('.rv-del').onclick = async () => { if (confirm('Apagar esta gravação?')) { await idbDelRec(m.id); renderRecView(); } };
+        box.appendChild(row);
+      });
+    }
+
+    async function recBlob(m) {
+      const parts = await idbChunks(m.id);
+      return new Blob(parts.map(p => p.blob), { type: m.mime || 'video/webm' });
+    }
+    async function playRecording(m) {
+      try {
+        const blob = await recBlob(m);
+        if (window._recUrl) URL.revokeObjectURL(window._recUrl);
+        window._recUrl = URL.createObjectURL(blob);
+        playItem({ id: 'rec:' + m.id, type: 'movie', isRec: true, name: m.name, url: window._recUrl, category: 'Gravação', logo: '' });
+      } catch (e) { showToast('Não foi possível abrir a gravação.'); }
+    }
+    async function saveRecording(m) {
+      try {
+        const blob = await recBlob(m);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = m.name.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim().slice(0, 80) + ((m.mime || '').includes('mp4') ? '.mp4' : '.webm');
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      } catch (e) { showToast('Não foi possível salvar o arquivo.'); }
+    }
+
+    async function recInit() {
+      try {
+        const metas = (await idbAll('meta')) || [];
+        for (const m of metas) {
+          if (m.status === 'rec') {
+            const parts = await idbChunks(m.id);
+            const size = parts.reduce((n, p) => n + p.blob.size, 0);
+            if (size > 0) await idbPut('meta', { ...m, size, dur: parts.length * 5000, status: 'ok' });
+            else await idbDelRec(m.id);
+          }
+        }
+      } catch (e) {}
+      setInterval(schedTick, 10000);
+    }
+    window.addEventListener('DOMContentLoaded', recInit);
+
     /* ===== Último canal + zapear ===== */
     const LASTLIVE_KEY = 'lissaplay_lastlive_v1';
     const AUTOLAST_KEY = 'lissaplay_autolast_v1';
@@ -1451,6 +1795,7 @@
       zapList = l;
     }
     function updateZapUI(item) {
+      document.getElementById('recBtn').style.display = item.type === 'live' ? '' : 'none';
       const on = item.type === 'live' && zapList.length > 1;
       document.getElementById('zapPrev').style.display = on ? '' : 'none';
       document.getElementById('zapNext').style.display = on ? '' : 'none';
@@ -1607,7 +1952,7 @@
     }
     function itemContKey(item) { return item.epCtx ? 'ser_' + item.epCtx.base.seriesId : item.id; }
     function getResumePos(item) {
-      if (item.type === 'live') return 0;
+      if (item.type === 'live' || item.isRec) return 0;
       const p = getProg().pos[itemProgKey(item)];
       return p ? p.t : 0;
     }
@@ -1627,7 +1972,7 @@
     function startTracking(item, video) {
       trk = null;
       video.ontimeupdate = null;
-      if (item.type === 'live' || !item.url) return;
+      if (item.type === 'live' || !item.url || item.isRec) return;
       trk = { item, key: itemProgKey(item), last: 0, done: false };
       video.ontimeupdate = () => {
         const n = Date.now();
@@ -1686,7 +2031,7 @@
       const q = (document.getElementById('searchInput').value || '').trim();
       const p = getProg();
       const entries = Object.entries(p.cont).sort((a, b) => b[1].u - a[1].u);
-      if (!entries.length || q || currentCategory !== 'ALL' || currentSection === 'guide') { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      if (!entries.length || q || currentCategory !== 'ALL' || currentSection === 'guide' || currentSection === 'rec') { box.classList.add('hidden'); box.innerHTML = ''; return; }
       box.classList.remove('hidden');
       box.innerHTML = '<div class="cont-title">▶ Continuar assistindo</div><div class="cont-scroll"></div>';
       const sc = box.querySelector('.cont-scroll');
@@ -1881,11 +2226,13 @@
           <div class="lv-bar"><div id="lvBarFill"></div></div>
           <div class="lv-desc" id="lvDesc"></div>
           <div class="lv-next" id="lvNext"></div>
+          <button type="button" class="lv-rec" id="lvRec">⏺ Gravar este canal</button>
         </div>`;
       document.body.appendChild(box);
       box.querySelector('#lvVideoWrap').onclick = () => openFullFromPreview();
       box.querySelector('#lvFull').onclick = (e) => { e.stopPropagation(); openFullFromPreview(); };
       box.querySelector('#lvClose').onclick = (e) => { e.stopPropagation(); closePreview(); };
+      box.querySelector('#lvRec').onclick = (e) => { e.stopPropagation(); openRecMenu(previewItem); };
       box.querySelector('#lvMute').onclick = (e) => {
         e.stopPropagation();
         const v = document.getElementById('lvVideo');
@@ -2140,6 +2487,14 @@
       const startAt = getResumePos(item);
       video.onloadedmetadata = () => { if (startAt > 5) { try { video.currentTime = startAt; } catch (e) {} } };
       if (startAt > 5) showToast('Retomando de ' + fmtDur(startAt));
+      if (item.isRec) {
+        video.addEventListener('loadedmetadata', () => {
+          if (video.duration === Infinity) {
+            video.currentTime = 1e101;
+            video.addEventListener('timeupdate', () => { video.currentTime = 0; }, { once: true });
+          }
+        }, { once: true });
+      }
       startTracking(item, video);
       if (hlsInstance) {
         hlsInstance.destroy();
@@ -2455,6 +2810,7 @@
       document.getElementById('trackPanel')?.classList.remove('show');
       video.onended = null;
       document.getElementById('nextEpBig')?.classList.remove('show');
+      if (window._recUrl) { URL.revokeObjectURL(window._recUrl); window._recUrl = null; }
       renderContinue();
       renderLastLive();
     }
