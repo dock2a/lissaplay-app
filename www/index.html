@@ -1367,6 +1367,64 @@
     let rec = null;
     let _recDb = null;
 
+    /* ----- gravador nativo (Android): continua com o app fechado ----- */
+    function nativeRec() {
+      try {
+        const C = window.Capacitor;
+        if (!C || !C.isNativePlatform || !C.isNativePlatform()) return null;
+        if (window._dockRec) return window._dockRec;
+        window._dockRec = (C.Plugins && C.Plugins.DockRec) || (C.registerPlugin ? C.registerPlugin('DockRec') : null);
+        return window._dockRec;
+      } catch (e) { return null; }
+    }
+    function tsUrlFor(item) {
+      const u = (item && item.url) || '';
+      if (/\/live\//.test(u)) return u.replace(/\.m3u8(\?.*)?$/, '.ts');
+      if (/\.ts(\?|$)/.test(u)) return u;
+      return null;
+    }
+    async function startNativeRecording(NR, item, tu, endAt, title) {
+      const name = title || (item.name + ' · ' + fmtDate(Date.now()));
+      const id = Date.now().toString(36);
+      try {
+        NR.ensureReady({ schedule: false }).catch(() => {});
+        await NR.start({ id, name, channel: item.name, url: tu, endAt });
+      } catch (e) { showToast('Não foi possível iniciar a gravação.'); return false; }
+      rec = { native: true, id, name, item, start: Date.now(), size: 0, stopped: false, endAt };
+      rec.timer = setInterval(pollNative, 2000);
+      renderRecBar();
+      showToast('Gravando em segundo plano: ' + name);
+      return true;
+    }
+    async function pollNative() {
+      const NR = nativeRec();
+      if (!NR || !rec || !rec.native) return;
+      try {
+        const l = await NR.list();
+        if (l.active) { rec.size = l.active.bytes || 0; renderRecBar(); }
+        else if (Date.now() - rec.start > 8000) {
+          const r = rec; clearInterval(r.timer); rec = null; renderRecBar();
+          if (currentSection === 'rec') renderRecView();
+          showToast('Gravação salva: ' + r.name);
+        }
+      } catch (e) {}
+    }
+    async function addNativeSchedule(NR, item, tu, startMs, endMs, title) {
+      try {
+        const st = await NR.ensureReady({ schedule: true });
+        if (st && st.notif === false) { showToast('Permita as notificações do Dock’s Tv e agende de novo.'); return; }
+        if (st && st.exact === false) { showToast('Ative "Alarmes e lembretes" para o Dock’s Tv e agende de novo.'); return; }
+        await NR.schedule({ id: 's' + Date.now().toString(36), name: title, channel: item.name, url: tu, startAt: startMs, endAt: endMs });
+        showToast('Agendado: ' + title + ' às ' + fmtTime(startMs / 1000) + '. Pode fechar o app.');
+        if (st && st.battery === false) setTimeout(() => showToast('Dica: permita "sem restrição de bateria" para não falhar.'), 3500);
+        if (currentSection === 'rec') renderRecView();
+      } catch (e) { showToast('Não foi possível agendar.'); }
+    }
+    function playNativeRec(m) {
+      const url = location.origin + '/_capacitor_file_' + m.dir + '/index.m3u8';
+      playItem({ id: 'rec:' + m.id, type: 'movie', isRec: true, name: m.name, url, category: 'Gravação', logo: '' });
+    }
+
     function recDb() {
       if (_recDb) return Promise.resolve(_recDb);
       return new Promise((res, rej) => {
@@ -1404,6 +1462,8 @@
 
     async function startRecording(item, endAt, title) {
       if (rec) { showToast('Já existe uma gravação em andamento.'); return false; }
+      const NR = nativeRec(), tu = tsUrlFor(item);
+      if (NR && tu) return startNativeRecording(NR, item, tu, endAt, title);
       if (!window.MediaRecorder || !item || !item.url) { showToast('Este aparelho não permite gravar.'); return false; }
       showToast('Iniciando a gravação...');
       const video = document.createElement('video');
@@ -1476,6 +1536,7 @@
       if (!r || r.stopped) return;
       r.stopped = true;
       if (msg) showToast(msg);
+      if (r.native) { try { nativeRec().stop(); } catch (e) {} return; }
       try { r.mr.stop(); } catch (e) { finishRecording(r); }
     }
 
@@ -1510,6 +1571,8 @@
     /* ----- agendamento ----- */
     function getSched() { const a = lsGet(SCHED_KEY); return Array.isArray(a) ? a : []; }
     function addSchedule(item, startMs, endMs, title) {
+      const NR = nativeRec(), tu = tsUrlFor(item);
+      if (NR && tu) { addNativeSchedule(NR, item, tu, startMs, endMs, title); return; }
       const l = getSched();
       l.push({ sid: 's' + Date.now().toString(36), title, start: startMs, end: endMs, item: { id: item.id, name: item.name, logo: item.logo, category: item.category, sid: item.sid, url: item.url, type: 'live' } });
       lsSet(SCHED_KEY, l);
@@ -1540,7 +1603,7 @@
       back.className = 'md-back';
       back.style.zIndex = 10001;
       back.onclick = (e) => { if (e.target === back) closeRecMenu(); };
-      back.innerHTML = `<div class="md-box rm-box" role="dialog" aria-modal="true"><div class="md-info"><div class="md-title">⏺ Gravar: ${escHtml(item.name)}</div><div class="rm-body">Carregando programação...</div><div class="rm-note">Deixe o aplicativo aberto durante a gravação. A imagem fica salva no próprio aparelho.</div><div class="md-actions"><button type="button" class="md-close rm-close">Cancelar</button></div></div></div>`;
+      back.innerHTML = `<div class="md-box rm-box" role="dialog" aria-modal="true"><div class="md-info"><div class="md-title">⏺ Gravar: ${escHtml(item.name)}</div><div class="rm-body">Carregando programação...</div><div class="rm-note">${(nativeRec() && tsUrlFor(item)) ? 'A gravação continua mesmo com o app fechado ou em segundo plano. Fica salva no próprio aparelho.' : 'Deixe o aplicativo aberto durante a gravação. A imagem fica salva no próprio aparelho.'}</div><div class="md-actions"><button type="button" class="md-close rm-close">Cancelar</button></div></div></div>`;
       document.body.appendChild(back);
       back.querySelector('.rm-close').onclick = closeRecMenu;
       const body = back.querySelector('.rm-body');
@@ -1581,7 +1644,11 @@
       if (!box) return;
       let metas = [];
       try { metas = (await idbAll('meta')) || []; } catch (e) {}
-      metas = metas.filter(m => m.status !== 'rec' || (rec && rec.id === m.id)).sort((a, b) => b.start - a.start);
+      metas = metas.filter(m => m.status !== 'rec' || (rec && rec.id === m.id));
+      let nat = { recordings: [], schedules: [] };
+      const NRv = nativeRec();
+      if (NRv) { try { nat = await NRv.list(); } catch (e) {} }
+      metas = metas.concat((nat.recordings || []).map(m => Object.assign({}, m, { native: true }))).sort((a, b) => b.start - a.start);
       const total = metas.reduce((n, m) => n + (m.size || 0), 0);
       let quota = '';
       try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); if (e.quota) quota = ' · espaço livre para o app: ' + fmtSize(Math.max(0, e.quota - e.usage)); } } catch (e) {}
@@ -1592,14 +1659,14 @@
         a.querySelector('button').onclick = () => stopRecording();
         box.appendChild(a);
       }
-      const sch = getSched();
+      const sch = getSched().concat((nat.schedules || []).map(x => ({ sid: x.id, title: x.name, start: x.startAt, end: x.endAt, native: true })));
       if (sch.length) {
         const t = document.createElement('div'); t.className = 'rv-title'; t.textContent = 'Agendadas';
         box.appendChild(t);
         sch.sort((a, b) => a.start - b.start).forEach(s => {
           const row = document.createElement('div'); row.className = 'rv-row';
-          row.innerHTML = `<div class="rv-main"><div class="rv-name">⏰ ${escHtml(s.title)}</div><div class="rv-sub">${fmtDate(s.start)} até ${fmtTime(s.end / 1000)} · deixe o app aberto</div></div><button type="button" class="rv-btn rv-del">Cancelar</button>`;
-          row.querySelector('button').onclick = () => { lsSet(SCHED_KEY, getSched().filter(x => x.sid !== s.sid)); renderRecView(); };
+          row.innerHTML = `<div class="rv-main"><div class="rv-name">⏰ ${escHtml(s.title)}</div><div class="rv-sub">${fmtDate(s.start)} até ${fmtTime(s.end / 1000)} · ${s.native ? 'pode fechar o app' : 'deixe o app aberto'}</div></div><button type="button" class="rv-btn rv-del">Cancelar</button>`;
+          row.querySelector('button').onclick = async () => { if (s.native) { try { await NRv.cancelSchedule({ id: s.sid }); } catch (e) {} } else lsSet(SCHED_KEY, getSched().filter(x => x.sid !== s.sid)); renderRecView(); };
           box.appendChild(row);
         });
       }
@@ -1615,9 +1682,9 @@
         const row = document.createElement('div'); row.className = 'rv-row';
         row.innerHTML = `<div class="rv-main"><div class="rv-name">${escHtml(m.name)}</div><div class="rv-sub">${escHtml(m.channel)} · ${fmtDate(m.start)} · ${fmtHMS(m.dur)} · ${fmtSize(m.size)}</div></div>
           <button type="button" class="rv-btn rv-play focusable">▶ Assistir</button>${IS_NATIVE ? '' : '<button type="button" class="rv-btn rv-save">⬇ Salvar</button>'}<button type="button" class="rv-btn rv-del">🗑</button>`;
-        row.querySelector('.rv-play').onclick = () => playRecording(m);
+        row.querySelector('.rv-play').onclick = () => (m.native ? playNativeRec(m) : playRecording(m));
         const sv = row.querySelector('.rv-save'); if (sv) sv.onclick = () => saveRecording(m);
-        row.querySelector('.rv-del').onclick = async () => { if (confirm('Apagar esta gravação?')) { await idbDelRec(m.id); renderRecView(); } };
+        row.querySelector('.rv-del').onclick = async () => { if (confirm('Apagar esta gravação?')) { if (m.native) { try { await NRv.remove({ id: m.id }); } catch (e) {} } else await idbDelRec(m.id); renderRecView(); } };
         box.appendChild(row);
       });
     }
@@ -1657,6 +1724,16 @@
           }
         }
       } catch (e) {}
+      const NR0 = nativeRec();
+      if (NR0) {
+        NR0.list().then(l => {
+          if (l && l.active && !rec) {
+            rec = { native: true, id: l.active.id, name: l.active.name, item: { name: l.active.channel }, start: l.active.start, size: l.active.bytes || 0, stopped: false };
+            rec.timer = setInterval(pollNative, 2000);
+            renderRecBar();
+          }
+        }).catch(() => {});
+      }
       setInterval(schedTick, 10000);
     }
     window.addEventListener('DOMContentLoaded', recInit);

@@ -65,11 +65,36 @@ jobs:
           sed -i '/<manifest/a \    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <uses-feature android:name="android.software.leanback" android:required="false" />\n    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />' "$MANIFEST"
           sed -i 's/<category android:name="android.intent.category.LAUNCHER" \/>/<category android:name="android.intent.category.LAUNCHER" \/>\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER" \/>/g' "$MANIFEST"
 
-      - name: Compilar APK Debug instalavel
+      - name: Guardar copia do projeto Android sem gravador
+        run: cp -r android /tmp/android_sem_gravador
+
+      - name: Instalar gravador nativo em segundo plano
+        id: rec
+        continue-on-error: true
+        run: bash android-plugin/apply.sh
+
+      - name: Compilar APK Debug com gravador nativo
+        id: build_rec
+        continue-on-error: true
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+
+      - name: Plano B - compilar sem gravador nativo
+        if: steps.rec.outcome != 'success' || steps.build_rec.outcome != 'success'
+        run: |
+          echo "ATENCAO: o gravador nativo falhou; gerando APK sem ele." >> $GITHUB_STEP_SUMMARY
+          rm -rf android
+          cp -r /tmp/android_sem_gravador android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Resumo
+        if: steps.rec.outcome == 'success' && steps.build_rec.outcome == 'success'
+        run: |
+          echo "Gravador nativo em segundo plano - INCLUIDO" >> $GITHUB_STEP_SUMMARY
 
       - name: Disponibilizar APK para Download
         uses: actions/upload-artifact@v4
