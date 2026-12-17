@@ -1,4 +1,4 @@
-name: Gerar APK Lissa Tv
+name: Gerar APK Dock Tv
 
 on:
   push:
@@ -24,9 +24,9 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Definir nome do app como Lissa Tv
+      - name: Definir nome do app como Dock Tv
         run: |
-          sed -i 's/"appName": *"[^"]*"/"appName": "Lissa Tv"/' capacitor.config.json
+          sed -i 's/"appName": *"[^"]*"/"appName": "Dock Tv"/' capacitor.config.json
 
       - name: Instalar Capacitor e gerar projeto Android
         run: |
@@ -52,9 +52,9 @@ jobs:
                 mkdir -p "$dir"
                 convert "$ICON_FILE" -resize ${s}x${s} "$dir/ic_launcher.png"
                 convert "$ICON_FILE" -resize ${s}x${s} "$dir/ic_launcher_round.png"
-                convert "$ICON_FILE" -resize ${inner}x${inner} -background "#0B0512" -gravity center -extent ${fg}x${fg} "$dir/ic_launcher_foreground.png"
+                convert "$ICON_FILE" -resize ${inner}x${inner} -background "#050A18" -gravity center -extent ${fg}x${fg} "$dir/ic_launcher_foreground.png"
               done
-              printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0B0512</color>\n</resources>\n' > "$RES/values/ic_launcher_background.xml"
+              printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#050A18</color>\n</resources>\n' > "$RES/values/ic_launcher_background.xml"
             fi
           fi
 
@@ -74,5 +74,5 @@ jobs:
       - name: Disponibilizar APK para Download
         uses: actions/upload-artifact@v4
         with:
-          name: LissaTv-APK
+          name: DockTv-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk

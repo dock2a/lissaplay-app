@@ -2,7 +2,7 @@ name: Publicar link de download
 
 on:
   workflow_run:
-    workflows: ["Gerar APK Lissa Tv", "Gerar Lissa Tv para Windows"]
+    workflows: ["Gerar APK Dock Tv", "Gerar Dock Tv para Windows"]
     types: [completed]
 
 permissions:
@@ -27,10 +27,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           REPO=${{ github.repository }}
-          gh release view baixar --repo $REPO >/dev/null 2>&1 || gh release create baixar --repo $REPO --title "Baixar Lissa Tv" --notes "Versao mais recente do Lissa Tv para celular, TV e Windows." --latest || true
+          gh release view baixar --repo $REPO >/dev/null 2>&1 || gh release create baixar --repo $REPO --title "Baixar Dock Tv" --notes "Versao mais recente do Dock Tv para celular, TV e Windows." --latest || true
           find saida -type f \( -name '*.apk' -o -name '*.exe' \) | while read f; do
             case "$f" in
-              *.apk) cp "$f" LissaTv.apk; gh release upload baixar LissaTv.apk --clobber --repo $REPO ;;
+              *.apk) cp "$f" DockTv.apk; gh release upload baixar DockTv.apk --clobber --repo $REPO ;;
               *) gh release upload baixar "$f" --clobber --repo $REPO ;;
             esac
           done

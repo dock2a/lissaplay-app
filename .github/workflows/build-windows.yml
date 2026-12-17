@@ -1,4 +1,4 @@
-name: Gerar Lissa Tv para Windows
+name: Gerar Dock Tv para Windows
 
 on:
   workflow_dispatch:
@@ -31,29 +31,29 @@ jobs:
           cp -r www desktop/www
           cat > desktop/package.json <<'EOF_PKG'
           {
-            "name": "lissa-tv-desktop",
+            "name": "dock-tv-desktop",
             "version": "1.0.0",
-            "description": "Lissa Tv para Windows",
+            "description": "Dock Tv para Windows",
             "main": "main.js",
-            "author": "Lissa Tv",
+            "author": "Dock Tv",
             "devDependencies": {
               "electron": "33.2.0",
               "electron-builder": "25.1.8"
             },
             "build": {
               "appId": "com.lissatv.desktop",
-              "productName": "Lissa Tv",
+              "productName": "Dock Tv",
               "files": ["main.js", "www/**/*", "build/icon.png"],
               "directories": { "output": "dist" },
               "win": { "icon": "build/icon.png", "target": ["nsis", "portable"] },
               "nsis": {
-                "artifactName": "LissaTv-Instalador.exe",
+                "artifactName": "DockTv-Instalador.exe",
                 "oneClick": false,
                 "allowToChangeInstallationDirectory": true,
                 "createDesktopShortcut": true,
                 "createStartMenuShortcut": true
               },
-              "portable": { "artifactName": "LissaTv-Portatil.exe" }
+              "portable": { "artifactName": "DockTv-Portatil.exe" }
             }
           }
           EOF_PKG
@@ -69,7 +69,7 @@ jobs:
               height: 760,
               minWidth: 420,
               minHeight: 600,
-              title: 'Lissa Tv',
+              title: 'Dock Tv',
               backgroundColor: '#050811',
               autoHideMenuBar: true,
               icon: path.join(__dirname, 'build', 'icon.png'),
@@ -120,5 +120,5 @@ jobs:
       - name: Disponibilizar programa Windows para Download
         uses: actions/upload-artifact@v4
         with:
-          name: LissaTv-Windows
+          name: DockTv-Windows
           path: desktop/dist/*.exe

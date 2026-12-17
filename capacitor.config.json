@@ -1,6 +1,6 @@
 {
   "appId": "com.lissaplay.iptv",
-  "appName": "LissaPlay",
+  "appName": "Dock Tv",
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {
