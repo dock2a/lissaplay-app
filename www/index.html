@@ -710,6 +710,11 @@
     .rm-opt:hover, .rm-opt:focus-visible { border-color: var(--cyan-neon); outline: none; }
     .rm-note { font-size: 12px; color: #94A3B8; }
     .rm-warn { font-size: 13px; color: #FF8CA0; }
+    .rm-form { display: flex; flex-direction: column; gap: 10px; }
+    .rm-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #FFB08A; font-weight: 700; }
+    .rm-form select, .rm-form input { padding: 11px 12px; border-radius: 10px; border: 1px solid #2A3340; background: #0E1319; color: #F8FAFC; font-size: 16px; }
+    .rm-go { background: linear-gradient(90deg, #FF5A2A, #F0142A); border: none; color: #fff; font-weight: 800; text-align: center; }
+    .rm-box { max-height: 90vh; overflow: auto; }
 </style>
 </head>
 <body>
@@ -1636,6 +1641,74 @@
         const st = Number(epg.nxt.start_timestamp), en = Number(epg.nxt.stop_timestamp);
         add(`⏰ Agendar o próximo: "${t}" (${fmtTime(st)} - ${fmtTime(en)})`, () => addSchedule(item, st * 1000, (en + 120) * 1000, t + ' · ' + item.name));
       }
+      const keep = (label, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'rm-opt rm-sched focusable'; b.textContent = label;
+        b.onclick = fn;
+        body.appendChild(b);
+      };
+      keep('⏰ Agendar por horário (ex.: madrugada)', () => showSchedForm(item, body));
+      if (xtCfg && item.sid) keep('📅 Escolher um programa da programação', () => showEpgList(item, body));
+    }
+
+    function showSchedForm(item, body) {
+      const days = [];
+      for (let i = 0; i < 8; i++) {
+        const d = new Date(); d.setDate(d.getDate() + i); d.setHours(0, 0, 0, 0);
+        const lab = i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : d.toLocaleDateString('pt-BR', { weekday: 'long' });
+        days.push({ t: d.getTime(), lab: lab + ' (' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ')' });
+      }
+      const nx = new Date(Date.now() + 3600000);
+      const hh = String(nx.getHours()).padStart(2, '0');
+      const durs = [[30, '30 minutos'], [45, '45 minutos'], [60, '1 hora'], [90, '1 hora e 30'], [120, '2 horas'], [150, '2 horas e 30'], [180, '3 horas'], [240, '4 horas']];
+      body.innerHTML = `<div class="rm-form">
+        <label>Dia<select id="sfDay">${days.map(d => `<option value="${d.t}">${d.lab}</option>`).join('')}</select></label>
+        <label>Horário de início<input type="time" id="sfTime" value="${hh}:00"></label>
+        <label>Duração<select id="sfDur">${durs.map(d => `<option value="${d[0]}"${d[0] === 60 ? ' selected' : ''}>${d[1]}</option>`).join('')}</select></label>
+        <button type="button" class="rm-opt rm-go" id="sfGo">⏰ Agendar gravação</button>
+        <button type="button" class="rm-opt" id="sfBack">← Voltar</button></div>`;
+      body.querySelector('#sfBack').onclick = () => { closeRecMenu(); openRecMenu(item); };
+      body.querySelector('#sfGo').onclick = () => {
+        const day = Number(body.querySelector('#sfDay').value);
+        const tm = (body.querySelector('#sfTime').value || '').split(':');
+        if (tm.length < 2) { showToast('Escolha o horário de início.'); return; }
+        const d = new Date(day); d.setHours(Number(tm[0]), Number(tm[1]), 0, 0);
+        const startMs = d.getTime();
+        const endMs = startMs + Number(body.querySelector('#sfDur').value) * 60000;
+        if (endMs <= Date.now()) { showToast('Esse horário já passou. Escolha outro dia ou horário.'); return; }
+        closeRecMenu();
+        addSchedule(item, startMs, endMs, item.name + ' · ' + fmtDate(startMs));
+      };
+    }
+
+    async function showEpgList(item, body) {
+      body.innerHTML = '<div class="rm-note">Carregando programação...</div>';
+      let list = [];
+      try {
+        const j = await xtApi('get_simple_data_table', '&stream_id=' + encodeURIComponent(item.sid));
+        const now = Date.now();
+        list = ((j && j.epg_listings) || []).map(e => ({ t: b64text(e.title) || 'Programa', st: Number(e.start_timestamp), en: Number(e.stop_timestamp) }))
+          .filter(e => e.en * 1000 > now && e.st * 1000 < now + 48 * 3600000).sort((a, b) => a.st - b.st).slice(0, 30);
+      } catch (e) {}
+      body.innerHTML = '';
+      const back = document.createElement('button');
+      back.type = 'button'; back.className = 'rm-opt'; back.textContent = '← Voltar';
+      back.onclick = () => { closeRecMenu(); openRecMenu(item); };
+      body.appendChild(back);
+      if (!list.length) {
+        const m = document.createElement('div'); m.className = 'rm-note';
+        m.textContent = 'Este canal não tem programação disponível. Use "Agendar por horário".';
+        body.appendChild(m);
+        return;
+      }
+      list.forEach(e => {
+        const day = new Date(e.st * 1000).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'rm-opt focusable';
+        b.textContent = `${day} ${fmtTime(e.st)}–${fmtTime(e.en)} · ${e.t}`;
+        b.onclick = () => { closeRecMenu(); addSchedule(item, Math.max(Date.now() + 5000, (e.st - 60) * 1000), (e.en + 120) * 1000, e.t + ' · ' + item.name); };
+        body.appendChild(b);
+      });
     }
 
     /* ----- lista de gravações ----- */
