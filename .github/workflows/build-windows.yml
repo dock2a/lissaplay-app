@@ -42,7 +42,7 @@ jobs:
             },
             "build": {
               "appId": "com.lissatv.desktop",
-              "productName": "Dock Tv",
+              "productName": "Dock’s Tv",
               "files": ["main.js", "www/**/*", "build/icon.png"],
               "directories": { "output": "dist" },
               "win": { "icon": "build/icon.png", "target": ["nsis", "portable"] },
@@ -69,7 +69,7 @@ jobs:
               height: 760,
               minWidth: 420,
               minHeight: 600,
-              title: 'Dock Tv',
+              title: 'Dock’s Tv',
               backgroundColor: '#050811',
               autoHideMenuBar: true,
               icon: path.join(__dirname, 'build', 'icon.png'),
