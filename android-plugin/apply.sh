@@ -7,6 +7,7 @@ cp android-plugin/TsRecorder.java android-plugin/RecService.java android-plugin/
 cat > "$PKG/MainActivity.java" <<'JAVA'
 package com.lissaplay.iptv;
 
+import android.content.res.Configuration;
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
 
@@ -15,6 +16,18 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(DockRecPlugin.class);
         super.onCreate(savedInstanceState);
+    }
+
+    @Override
+    public void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (DockRecPlugin.pipAuto) DockRecPlugin.doPip(this);
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean inPip, Configuration cfg) {
+        super.onPictureInPictureModeChanged(inPip, cfg);
+        DockRecPlugin.firePip(inPip);
     }
 }
 JAVA
@@ -38,6 +51,9 @@ comp = '''
         </receiver>
 '''
 s = s.replace('</application>', comp + '    </application>', 1)
+import re
+s = re.sub(r'<activity\b(?=[^>]*MainActivity)', '<activity android:supportsPictureInPicture="true"', s, count=1)
+s = s.replace('android:configChanges="', 'android:configChanges="screenSize|smallestScreenSize|screenLayout|', 1) if 'screenSize' not in s else s
 open(p, 'w', encoding='utf-8').write(s)
 PY
 echo "Gravador nativo instalado."

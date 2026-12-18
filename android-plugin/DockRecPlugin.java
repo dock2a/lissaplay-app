@@ -7,6 +7,12 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
+import android.app.Activity;
+import android.app.PictureInPictureParams;
+import android.util.Rational;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.InputStream;
 import android.provider.Settings;
 
 import androidx.core.app.ActivityCompat;
@@ -29,6 +35,81 @@ import java.io.ByteArrayOutputStream;
 
 @CapacitorPlugin(name = "DockRec")
 public class DockRecPlugin extends Plugin {
+
+    static volatile boolean pipAuto = false;
+    static DockRecPlugin inst;
+
+    @Override
+    public void load() { inst = this; }
+
+    static void firePip(boolean active) {
+        try {
+            if (inst != null) { JSObject o = new JSObject(); o.put("active", active); inst.notifyListeners("pip", o); }
+        } catch (Exception e) { }
+    }
+
+    static boolean doPip(Activity a) {
+        if (Build.VERSION.SDK_INT < 26 || a == null) return false;
+        try {
+            PictureInPictureParams p = new PictureInPictureParams.Builder().setAspectRatio(new Rational(16, 9)).build();
+            return a.enterPictureInPictureMode(p);
+        } catch (Exception e) { return false; }
+    }
+
+    @PluginMethod
+    public void enterPip(final PluginCall call) {
+        final Activity a = getActivity();
+        if (a == null) { call.reject("sem activity"); return; }
+        a.runOnUiThread(new Runnable() { public void run() {
+            if (doPip(a)) call.resolve(); else call.reject("pip indisponivel");
+        } });
+    }
+
+    @PluginMethod
+    public void setPipAuto(PluginCall call) {
+        pipAuto = Boolean.TRUE.equals(call.getBoolean("on", false));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void remind(PluginCall call) {
+        try {
+            RecReceiver.addRem(getContext(), new JSONObject(call.getData().toString()));
+            call.resolve();
+        } catch (Exception e) { call.reject("Nao foi possivel criar o aviso: " + e.getMessage()); }
+    }
+
+    @PluginMethod
+    public void cancelRemind(PluginCall call) {
+        String id = call.getString("id");
+        if (id != null) RecReceiver.cancelRem(getContext(), id);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void httpGet(final PluginCall call) {
+        final String u = call.getString("url");
+        if (u == null || !u.startsWith("https://")) { call.reject("url invalida"); return; }
+        new Thread(new Runnable() { public void run() {
+            try {
+                HttpURLConnection h = (HttpURLConnection) new URL(u).openConnection();
+                h.setConnectTimeout(12000); h.setReadTimeout(15000);
+                h.setRequestProperty("User-Agent", "Mozilla/5.0 DockTv");
+                int code = h.getResponseCode();
+                InputStream in = code >= 400 ? h.getErrorStream() : h.getInputStream();
+                ByteArrayOutputStream b = new ByteArrayOutputStream();
+                if (in != null) {
+                    byte[] buf = new byte[8192]; int n;
+                    while ((n = in.read(buf)) > 0) { b.write(buf, 0, n); if (b.size() > 3000000) break; }
+                    in.close();
+                }
+                JSObject r = new JSObject();
+                r.put("status", code);
+                r.put("body", b.toString("UTF-8"));
+                call.resolve(r);
+            } catch (Exception e) { call.reject("falha: " + e.getMessage()); }
+        } }).start();
+    }
 
     private void openSettings(String action) {
         try {
@@ -174,6 +255,7 @@ public class DockRecPlugin extends Plugin {
         }
         res.put("recordings", recs);
         try { res.put("schedules", new JSArray(RecReceiver.load(c).toString())); } catch (Exception e) { res.put("schedules", new JSArray()); }
+        try { res.put("reminders", new JSArray(RecReceiver.pendingRem(c).toString())); } catch (Exception e) { res.put("reminders", new JSArray()); }
         if (s != null) {
             JSObject a = new JSObject();
             a.put("id", s.id); a.put("name", s.name); a.put("channel", s.channel);

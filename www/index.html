@@ -715,6 +715,43 @@
     .rm-form select, .rm-form input { padding: 11px 12px; border-radius: 10px; border: 1px solid #2A3340; background: #0E1319; color: #F8FAFC; font-size: 16px; }
     .rm-go { background: linear-gradient(90deg, #FF5A2A, #F0142A); border: none; color: #fff; font-weight: 800; text-align: center; }
     .rm-box { max-height: 90vh; overflow: auto; }
+
+    /* perfis */
+    .kids-mode .header-actions .icon-btn:not(#profBtn), .kids-mode #nav-live, .kids-mode #nav-movies, .kids-mode #nav-series, .kids-mode #nav-guide, .kids-mode #nav-rec, .kids-mode .stats-grid { display: none !important; }
+    .kids-mode .bottom-nav { display: flex; }
+    .kids-mode .bottom-nav .nav-item { flex: 1; }
+    .pf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; margin: 14px 0; }
+    .pf-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; border-radius: 14px; border: 1px solid #2A3340; background: #1B2430; color: #F8FAFC; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .pf-tile .pf-em { font-size: 40px; line-height: 1; }
+    .pf-tile small { font-size: 11px; color: #FFB08A; font-weight: 600; }
+    .pf-tile.cur { border-color: #FF5A2A; box-shadow: 0 0 0 2px rgba(255,90,42,.35); }
+    .pf-tile:hover, .pf-tile:focus-visible { border-color: #FF5A2A; outline: none; }
+    .pf-emojis { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pf-emojis button { font-size: 26px; padding: 6px 8px; border-radius: 10px; border: 1px solid #2A3340; background: #0E1319; cursor: pointer; }
+    .pf-emojis button.sel { border-color: #FF5A2A; background: #261712; }
+    /* mini tela */
+    body.in-pip .player-top, body.in-pip #trackPanel, body.in-pip #nextEpBig, body.in-pip #recBar, body.in-pip #livePreview, body.in-pip #lpToast { display: none !important; }
+    /* jogos do dia */
+    .games-row { margin: 6px 0 14px; }
+    .games-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .games-head b { font-size: 15px; }
+    .games-head span { font-size: 12px; color: #94A3B8; flex: 1; }
+    .games-head button { background: #1B2430; border: 1px solid #2A3340; color: #F8FAFC; border-radius: 10px; padding: 5px 10px; cursor: pointer; }
+    .games-scroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+    .gcard { flex: 0 0 auto; width: 215px; padding: 10px 12px; border-radius: 14px; background: #141B24; border: 1px solid #2A3340; cursor: pointer; text-align: left; color: #F8FAFC; }
+    .gcard:hover, .gcard:focus-visible { border-color: #FF5A2A; outline: none; }
+    .gcard.in { border-color: #F0142A; box-shadow: 0 0 0 1px rgba(240,20,42,.5); }
+    .g-lg { font-size: 10px; letter-spacing: .6px; text-transform: uppercase; color: #FFB08A; font-weight: 700; margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .g-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .g-team { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 70px; font-size: 11px; font-weight: 700; text-align: center; }
+    .g-team img { width: 42px; height: 42px; object-fit: contain; }
+    .g-mid { text-align: center; font-size: 13px; font-weight: 800; flex: 1; }
+    .g-mid small { display: block; font-size: 10px; font-weight: 700; color: #94A3B8; margin-top: 2px; }
+    .gcard.in .g-mid small { color: #FF8A7A; }
+    .g-big img { width: 72px; height: 72px; object-fit: contain; }
+    .g-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .g-chips button { padding: 8px 12px; border-radius: 999px; border: 1px solid #2A3340; background: #0E1319; color: #F8FAFC; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .g-chips button:hover { border-color: #FF5A2A; }
 </style>
 </head>
 <body>
@@ -731,6 +768,7 @@
       </div>
     </div>
     <div class="header-actions">
+      <button class="icon-btn" id="profBtn" type="button" onclick="openProfiles()">😎 Perfil</button>
       <button class="icon-btn" onclick="openLoginModal()">+ Lista / Login</button>
     </div>
   </header>
@@ -847,6 +885,7 @@
         <input type="search" id="searchInput" class="form-input" placeholder="Buscar canal, filme ou série na sua lista..." oninput="resetAndRender()" />
       </div>
 
+      <div id="gamesRow" class="games-row hidden"></div>
       <div id="lastLiveBar" class="last-live hidden"></div>
       <div id="continueRow" class="continue-row hidden"></div>
       <div class="pills-wrap">
@@ -869,6 +908,7 @@
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
         <button class="icon-btn" id="recBtn" style="display:none;" type="button" onclick="openRecMenu(lsGet(LASTLIVE_KEY))">⏺ Gravar</button>
+        <button class="icon-btn" id="pipBtn" type="button" onclick="enterPip()">⧉ Mini tela</button>
         <button class="icon-btn" id="zapPrev" style="display:none;" type="button" onclick="zap(-1)">⏮ Canal anterior</button>
         <button class="icon-btn" id="zapNext" style="display:none;" type="button" onclick="zap(1)">Próximo canal ⏭</button>
         <button class="icon-btn" id="trackBtn" type="button" onclick="toggleTrackPanel()">🔊 Áudio / Legenda</button>
@@ -897,6 +937,19 @@
     <button class="nav-item" id="nav-fav" onclick="switchSection('fav')"><span>❤️</span><span>Favoritos</span></button>
   </nav>
 
+  <script>
+    /* Perfis: as chaves abaixo passam a ser separadas por perfil (perfil p1 usa as chaves originais) */
+    (function () {
+      var PK = { 'lissaplay_favs': 1, 'lissaplay_blocked_categories_v1': 1, 'lissaplay_progress_v1': 1, 'lissaplay_lastlive_v1': 1, 'lissaplay_autolast_v1': 1 };
+      var og = Storage.prototype.getItem, os = Storage.prototype.setItem, orm = Storage.prototype.removeItem;
+      window.__pid = 'p1';
+      try { var raw = og.call(window.localStorage, 'dock_profiles_v1'); if (raw) { var o = JSON.parse(raw); if (o && o.cur) window.__pid = o.cur; } } catch (e) {}
+      function m(k) { return (PK[k] && window.__pid !== 'p1') ? k + '__' + window.__pid : k; }
+      Storage.prototype.getItem = function (k) { return og.call(this, this === window.localStorage ? m(k) : k); };
+      Storage.prototype.setItem = function (k, v) { return os.call(this, this === window.localStorage ? m(k) : k, v); };
+      Storage.prototype.removeItem = function (k) { return orm.call(this, this === window.localStorage ? m(k) : k); };
+    })();
+  </script>
   <script>
     let catalog = { live: [], movies: [], series: [] };
     let favorites = JSON.parse(localStorage.getItem('lissaplay_favs') || '[]');
@@ -1140,6 +1193,7 @@
     }
 
     function switchSection(sec) {
+      if (document.body.classList.contains('kids-mode') && sec !== 'kids' && sec !== 'fav') sec = 'kids';
       currentSection = sec;
       currentCategory = 'ALL';
       visibleLimit = 60;
@@ -1337,6 +1391,7 @@
       gridEl.innerHTML = '';
       renderContinue();
       renderLastLive();
+      renderGames();
       appendChunk();
       fillViewport();
     }
@@ -1640,6 +1695,7 @@
         const t = b64text(epg.nxt.title) || 'próximo programa';
         const st = Number(epg.nxt.start_timestamp), en = Number(epg.nxt.stop_timestamp);
         add(`⏰ Agendar o próximo: "${t}" (${fmtTime(st)} - ${fmtTime(en)})`, () => addSchedule(item, st * 1000, (en + 120) * 1000, t + ' · ' + item.name));
+        add(`🔔 Só avisar quando "${t}" começar (${fmtTime(st)})`, () => addReminder(t, item.name, st * 1000, 5));
       }
       const keep = (label, fn) => {
         const b = document.createElement('button');
@@ -1703,11 +1759,15 @@
       }
       list.forEach(e => {
         const day = new Date(e.st * 1000).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+        const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;align-items:stretch';
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'rm-opt focusable';
-        b.textContent = `${day} ${fmtTime(e.st)}–${fmtTime(e.en)} · ${e.t}`;
+        b.type = 'button'; b.className = 'rm-opt focusable'; b.style.flex = '1'; b.textContent = `⏺ ${day} ${fmtTime(e.st)}–${fmtTime(e.en)} · ${e.t}`;
         b.onclick = () => { closeRecMenu(); addSchedule(item, Math.max(Date.now() + 5000, (e.st - 60) * 1000), (e.en + 120) * 1000, e.t + ' · ' + item.name); };
-        body.appendChild(b);
+        const r = document.createElement('button');
+        r.type = 'button'; r.className = 'rm-opt focusable'; r.textContent = '🔔'; r.title = 'Só avisar';
+        r.onclick = () => { closeRecMenu(); addReminder(e.t, item.name, e.st * 1000, 5); };
+        row.appendChild(b); row.appendChild(r);
+        body.appendChild(row);
       });
     }
 
@@ -1740,6 +1800,18 @@
           const row = document.createElement('div'); row.className = 'rv-row';
           row.innerHTML = `<div class="rv-main"><div class="rv-name">⏰ ${escHtml(s.title)}</div><div class="rv-sub">${fmtDate(s.start)} até ${fmtTime(s.end / 1000)} · ${s.native ? 'pode fechar o app' : 'deixe o app aberto'}</div></div><button type="button" class="rv-btn rv-del">Cancelar</button>`;
           row.querySelector('button').onclick = async () => { if (s.native) { try { await NRv.cancelSchedule({ id: s.sid }); } catch (e) {} } else lsSet(SCHED_KEY, getSched().filter(x => x.sid !== s.sid)); renderRecView(); };
+          box.appendChild(row);
+        });
+      }
+      const rems = getRemLocal().concat(nat.reminders || []).sort((a, b) => a.start - b.start);
+      if (rems.length) {
+        const tr = document.createElement('div'); tr.className = 'rv-title'; tr.textContent = 'Avisos';
+        box.appendChild(tr);
+        rems.forEach(r => {
+          const row = document.createElement('div'); row.className = 'rv-row';
+          const isNat = !getRemLocal().find(x => x.id === r.id);
+          row.innerHTML = `<div class="rv-main"><div class="rv-name">🔔 ${escHtml(r.title)}</div><div class="rv-sub">${escHtml(r.channel || '')} · ${fmtDate(r.start)}</div></div><button type="button" class="rv-btn rv-del">Cancelar</button>`;
+          row.querySelector('button').onclick = async () => { if (isNat) { try { await NRv.cancelRemind({ id: r.id }); } catch (e) {} } else lsSet(REM_KEY, getRemLocal().filter(x => x.id !== r.id)); renderRecView(); };
           box.appendChild(row);
         });
       }
@@ -1808,8 +1880,313 @@
         }).catch(() => {});
       }
       setInterval(schedTick, 10000);
+      setInterval(remTick, 15000);
+      initPip();
+      initProfiles();
     }
     window.addEventListener('DOMContentLoaded', recInit);
+
+
+    /* ===== Perfis ===== */
+    const PROF_KEY = 'dock_profiles_v1';
+    const PF_EMOJIS = ['😎', '👩', '👨', '👧', '👦', '🧒', '👴', '👵', '🐼', '🦁', '🚀', '⚽', '🎮', '🍔'];
+    function profData() {
+      let d = lsGet(PROF_KEY);
+      if (!d || !Array.isArray(d.list) || !d.list.length) d = { cur: 'p1', pin: '', list: [{ id: 'p1', name: 'Principal', emoji: '😎', kids: false }] };
+      if (!d.list.find(x => x.id === d.cur)) d.cur = d.list[0].id;
+      return d;
+    }
+    function curProfile() { const d = profData(); return d.list.find(x => x.id === d.cur); }
+    function applyProfileUI() {
+      const p = curProfile();
+      document.body.classList.toggle('kids-mode', !!p.kids);
+      const b = document.getElementById('profBtn');
+      if (b) b.textContent = p.emoji + ' ' + p.name;
+    }
+    function closeProfiles() { document.getElementById('profModal')?.remove(); }
+    function askParentPin(d) {
+      if (!d.pin) return true;
+      const v = prompt('Digite o PIN dos pais (4 números):');
+      if (v === d.pin) return true;
+      if (v !== null) showToast('PIN incorreto.');
+      return false;
+    }
+    function switchProfile(id) {
+      const d = profData();
+      const to = d.list.find(x => x.id === id), from = curProfile();
+      if (!to) return;
+      if (id === d.cur) { closeProfiles(); return; }
+      if (from.kids && !to.kids && !askParentPin(d)) return;
+      d.cur = id; lsSet(PROF_KEY, d);
+      window.__pid = id;
+      try { favorites = JSON.parse(localStorage.getItem('lissaplay_favs') || '[]'); } catch (e) { favorites = []; }
+      applyProfileUI();
+      closeProfiles();
+      closePreview();
+      switchSection(to.kids ? 'kids' : 'live');
+      renderContinue(); renderLastLive();
+      showToast('Perfil: ' + to.name);
+    }
+    function openProfiles(manage) {
+      closeProfiles();
+      const d = profData();
+      const back = document.createElement('div');
+      back.id = 'profModal'; back.className = 'md-back'; back.style.zIndex = 9500;
+      const box = document.createElement('div'); box.className = 'md-box rm-box';
+      back.appendChild(box);
+      back.onclick = (e) => { if (e.target === back) closeProfiles(); };
+      const info = document.createElement('div'); info.className = 'md-info'; box.appendChild(info);
+      info.innerHTML = `<div class="md-title">${manage ? 'Gerenciar perfis' : 'Quem está assistindo?'}</div>`;
+      const grid = document.createElement('div'); grid.className = 'pf-grid'; info.appendChild(grid);
+      d.list.forEach(pf => {
+        const t = document.createElement('button'); t.type = 'button'; t.className = 'pf-tile focusable' + (pf.id === d.cur ? ' cur' : '');
+        t.innerHTML = `<span class="pf-em">${pf.emoji}</span><span>${escHtml(pf.name)}</span>${pf.kids ? '<small>Infantil</small>' : ''}${manage ? '<small>✏️ editar</small>' : ''}`;
+        t.onclick = () => manage ? profForm(pf.id) : switchProfile(pf.id);
+        grid.appendChild(t);
+      });
+      if (manage && d.list.length < 8) {
+        const t = document.createElement('button'); t.type = 'button'; t.className = 'pf-tile'; t.innerHTML = '<span class="pf-em">➕</span><span>Novo perfil</span>';
+        t.onclick = () => profForm(null);
+        grid.appendChild(t);
+      }
+      const act = document.createElement('div'); act.className = 'md-actions'; info.appendChild(act);
+      if (!manage) {
+        const m = document.createElement('button'); m.type = 'button'; m.className = 'md-close'; m.textContent = '✏️ Gerenciar perfis';
+        m.onclick = () => { if (curProfile().kids && !askParentPin(profData())) return; openProfiles(true); };
+        act.appendChild(m);
+      }
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'md-close'; c.textContent = manage ? 'Concluir' : 'Fechar';
+      c.onclick = closeProfiles; act.appendChild(c);
+      document.body.appendChild(back);
+    }
+    function profForm(id) {
+      const d = profData();
+      const ex = id ? d.list.find(x => x.id === id) : null;
+      let emoji = ex ? ex.emoji : PF_EMOJIS[Math.floor(Math.random() * PF_EMOJIS.length)];
+      const box = document.querySelector('#profModal .md-info');
+      if (!box) return;
+      box.innerHTML = `<div class="md-title">${ex ? 'Editar perfil' : 'Novo perfil'}</div>
+        <div class="rm-form"><label>Nome<input type="text" id="pfName" maxlength="14" value="${ex ? escHtml(ex.name) : ''}" placeholder="Ex.: Maria"></label>
+        <label>Ícone</label><div class="pf-emojis" id="pfEmojis"></div>
+        <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="pfKids" ${ex && ex.kids ? 'checked' : ''}> Perfil infantil (só mostra a aba Infantil e exige PIN para sair)</label>
+        <button type="button" class="rm-opt rm-go" id="pfSave">Salvar</button>
+        ${ex && d.list.length > 1 ? '<button type="button" class="rm-opt" id="pfDel">🗑 Apagar este perfil</button>' : ''}
+        <button type="button" class="rm-opt" id="pfBack">← Voltar</button></div>`;
+      const em = box.querySelector('#pfEmojis');
+      PF_EMOJIS.forEach(e => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = e; if (e === emoji) b.className = 'sel';
+        b.onclick = () => { emoji = e; em.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); };
+        em.appendChild(b);
+      });
+      box.querySelector('#pfBack').onclick = () => openProfiles(true);
+      box.querySelector('#pfSave').onclick = () => {
+        const name = box.querySelector('#pfName').value.trim();
+        const kids = box.querySelector('#pfKids').checked;
+        if (!name) { showToast('Digite um nome.'); return; }
+        const dd = profData();
+        if (kids && !dd.pin) {
+          const v = prompt('Crie um PIN dos pais (4 números). Ele será pedido para sair do perfil infantil:');
+          if (!v) return;
+          if (!/^\d{4}$/.test(v)) { showToast('O PIN precisa ter 4 números.'); return; }
+          dd.pin = v;
+        }
+        if (ex) { const t = dd.list.find(x => x.id === ex.id); t.name = name; t.emoji = emoji; t.kids = kids; }
+        else dd.list.push({ id: 'p' + Date.now().toString(36), name, emoji, kids });
+        lsSet(PROF_KEY, dd);
+        applyProfileUI();
+        openProfiles(true);
+      };
+      const del = box.querySelector('#pfDel');
+      if (del) del.onclick = () => {
+        if (!confirm('Apagar o perfil "' + ex.name + '"? Favoritos e histórico dele serão perdidos.')) return;
+        const dd = profData();
+        dd.list = dd.list.filter(x => x.id !== ex.id);
+        ['lissaplay_favs', 'lissaplay_blocked_categories_v1', 'lissaplay_progress_v1', 'lissaplay_lastlive_v1', 'lissaplay_autolast_v1'].forEach(k => { try { Storage.prototype.removeItem.call(localStorage, k + '__' + ex.id); } catch (e) {} });
+        const wasCur = dd.cur === ex.id;
+        if (wasCur) dd.cur = dd.list[0].id;
+        lsSet(PROF_KEY, dd);
+        if (wasCur) { window.__pid = dd.cur; try { favorites = JSON.parse(localStorage.getItem('lissaplay_favs') || '[]'); } catch (e) { favorites = []; } switchSection(curProfile().kids ? 'kids' : 'live'); }
+        applyProfileUI();
+        openProfiles(true);
+      };
+    }
+    function initProfiles() {
+      applyProfileUI();
+      if (profData().list.length > 1) openProfiles(false);
+    }
+
+    /* ===== Mini tela (picture-in-picture) ===== */
+    async function enterPip() {
+      const NR = nativeRec();
+      if (NR && NR.enterPip) { try { await NR.enterPip(); return; } catch (e) {} }
+      const v = document.getElementById('videoEl');
+      try {
+        if (document.pictureInPictureElement) await document.exitPictureInPicture();
+        else await v.requestPictureInPicture();
+      } catch (e) { showToast('A mini tela não está disponível neste aparelho.'); }
+    }
+    function initPip() {
+      const o = document.getElementById('playerOverlay');
+      const NR = nativeRec();
+      if (o && NR && NR.setPipAuto) {
+        new MutationObserver(() => { try { NR.setPipAuto({ on: o.classList.contains('open') }).catch(() => {}); } catch (e) {} })
+          .observe(o, { attributes: true, attributeFilter: ['class'] });
+      }
+      try { if (NR && NR.addListener) NR.addListener('pip', e => document.body.classList.toggle('in-pip', !!(e && e.active))); } catch (e) {}
+      const v = document.getElementById('videoEl');
+      if (v) {
+        v.addEventListener('enterpictureinpicture', () => document.body.classList.add('in-pip'));
+        v.addEventListener('leavepictureinpicture', () => document.body.classList.remove('in-pip'));
+      }
+    }
+
+    /* ===== Avisos de programa ===== */
+    const REM_KEY = 'dock_remind_v1';
+    function getRemLocal() { const a = lsGet(REM_KEY); return Array.isArray(a) ? a : []; }
+    async function addReminder(title, channel, startMs, leadMin) {
+      const lead = (leadMin == null ? 5 : leadMin) * 60000;
+      if (startMs <= Date.now() + 1000) { showToast('Esse programa já começou.'); return false; }
+      let at = startMs - lead;
+      if (at < Date.now() + 3000) at = Date.now() + 3000;
+      const id = 'a' + Date.now().toString(36) + Math.floor(Math.random() * 99);
+      const rem = { id, title: 'Vai começar: ' + title, text: (channel ? channel + ' · ' : '') + fmtTime(startMs / 1000), channel: channel || '', start: startMs, at };
+      const NR = nativeRec();
+      if (NR && NR.remind) {
+        try {
+          const st = await NR.ensureReady({ schedule: true });
+          if (st && st.notif === false) { showToast('Permita as notificações do Dock’s Tv e tente de novo.'); return false; }
+          if (st && st.exact === false) { showToast('Ative "Alarmes e lembretes" para o Dock’s Tv e tente de novo.'); return false; }
+          await NR.remind(rem);
+          showToast('Aviso criado: ' + title + ' às ' + fmtTime(startMs / 1000));
+          if (currentSection === 'rec') renderRecView();
+          return true;
+        } catch (e) { showToast('Não foi possível criar o aviso.'); return false; }
+      }
+      const l = getRemLocal(); l.push(rem); lsSet(REM_KEY, l);
+      try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+      showToast('Aviso criado (o app precisa estar aberto): ' + title);
+      if (currentSection === 'rec') renderRecView();
+      return true;
+    }
+    function remTick() {
+      const l = getRemLocal();
+      if (!l.length) return;
+      const now = Date.now(), keep = []; let ch = false;
+      l.forEach(r => {
+        if (now >= r.at) {
+          ch = true;
+          showToast('🔔 ' + r.title + ' — ' + r.text);
+          try { if (window.Notification && Notification.permission === 'granted') new Notification(r.title, { body: r.text }); } catch (e) {}
+        } else keep.push(r);
+      });
+      if (ch) { lsSet(REM_KEY, keep); if (currentSection === 'rec') renderRecView(); }
+    }
+
+    /* ===== Jogos do dia ===== */
+    const GAME_LEAGUES = [['soccer/bra.1', 'Brasileirão'], ['soccer/bra.2', 'Série B'], ['soccer/bra.copa_do_brazil', 'Copa do Brasil'], ['soccer/conmebol.libertadores', 'Libertadores'], ['soccer/conmebol.sudamericana', 'Sul-Americana'], ['soccer/uefa.champions', 'Champions League'], ['soccer/uefa.europa', 'Europa League'], ['soccer/eng.1', 'Premier League'], ['soccer/esp.1', 'La Liga'], ['soccer/ita.1', 'Série A Itália'], ['soccer/ger.1', 'Bundesliga'], ['soccer/fra.1', 'Ligue 1'], ['soccer/por.1', 'Liga Portugal'], ['soccer/arg.1', 'Argentino'], ['soccer/fifa.world', 'Copa do Mundo'], ['soccer/usa.1', 'MLS'], ['basketball/nba', 'NBA'], ['football/nfl', 'NFL']];
+    let gamesCache = { t: 0, list: [], loading: false, err: false };
+    function ymd(d) { return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); }
+    async function fetchText(url) {
+      const NR = nativeRec();
+      if (NR && NR.httpGet) { const r = await NR.httpGet({ url }); return r.body; }
+      const r = await fetch(url);
+      return r.text();
+    }
+    function parseGame(ev, label) {
+      try {
+        const c = (ev.competitions || [])[0];
+        if (!c || !c.competitors || c.competitors.length < 2) return null;
+        const home = c.competitors.find(x => x.homeAway === 'home') || c.competitors[0];
+        const away = c.competitors.find(x => x.homeAway === 'away') || c.competitors[1];
+        const st = c.status || ev.status || {}, ty = st.type || {};
+        const mk = (cp) => { const t = cp.team || {}; return { name: t.displayName || t.name || '?', ab: t.abbreviation || (t.shortDisplayName || '?'), logo: t.logo || (t.logos && t.logos[0] && t.logos[0].href) || '', score: cp.score }; };
+        return { id: label + ':' + ev.id, league: label, start: new Date(ev.date).getTime(), state: ty.state || 'pre', clock: st.displayClock || '', desc: ty.description || '', detail: ty.shortDetail || ty.detail || '', home: mk(home), away: mk(away) };
+      } catch (e) { return null; }
+    }
+    async function loadGames(force) {
+      if (gamesCache.loading) return;
+      if (!force && gamesCache.t && Date.now() - gamesCache.t < 5 * 60000) return;
+      gamesCache.loading = true;
+      renderGames();
+      const today = new Date();
+      const dk = today.toDateString();
+      const res = await Promise.allSettled(GAME_LEAGUES.map(async ([path, label]) => {
+        const j = JSON.parse(await fetchText('https://site.api.espn.com/apis/site/v2/sports/' + path + '/scoreboard?dates=' + ymd(today)));
+        return (j.events || []).map(ev => parseGame(ev, label)).filter(Boolean);
+      }));
+      let ok = 0; const seen = {}; const out = [];
+      res.forEach(r => { if (r.status === 'fulfilled') { ok++; r.value.forEach(g => { if (!seen[g.id] && new Date(g.start).toDateString() === dk) { seen[g.id] = 1; out.push(g); } }); } });
+      const rank = (g) => g.state === 'in' ? 0 : g.state === 'pre' ? 1 : 2;
+      out.sort((a, b) => rank(a) - rank(b) || a.start - b.start);
+      gamesCache = { t: Date.now(), list: out, loading: false, err: ok === 0 };
+      renderGames();
+    }
+    function gameMid(g) {
+      const hm = new Date(g.start).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      if (g.state === 'pre') return `<div class="g-mid">${hm}<small>hoje</small></div>`;
+      const sc = `${g.home.score == null ? 0 : g.home.score} x ${g.away.score == null ? 0 : g.away.score}`;
+      if (g.state === 'in') return `<div class="g-mid">${sc}<small>${/half/i.test(g.desc) ? 'INTERVALO' : 'AO VIVO ' + escHtml(g.clock)}</small></div>`;
+      return `<div class="g-mid">${sc}<small>ENCERRADO</small></div>`;
+    }
+    function gameImg(t) { return t.logo ? `<img src="${escHtml(t.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<img alt="" style="visibility:hidden">'; }
+    function renderGames() {
+      const box = document.getElementById('gamesRow');
+      if (!box) return;
+      const show = currentSection === 'live' && !document.body.classList.contains('kids-mode');
+      box.classList.toggle('hidden', !show);
+      if (!show) return;
+      if (!gamesCache.t && !gamesCache.loading) { loadGames(); return; }
+      const l = gamesCache.list;
+      let body = '';
+      if (gamesCache.loading && !l.length) body = '<div class="rv-empty">Carregando jogos de hoje...</div>';
+      else if (gamesCache.err) body = '<div class="rv-empty">Não consegui carregar os jogos agora. Verifique a internet e toque em ↻.</div>';
+      else if (!l.length) body = '<div class="rv-empty">Nenhum jogo hoje nas competições acompanhadas.</div>';
+      const live = l.filter(g => g.state === 'in').length;
+      box.innerHTML = `<div class="games-head"><b>⚽ Jogos de hoje</b><span>${l.length ? l.length + ' jogos' + (live ? ' · ' + live + ' ao vivo' : '') : ''}</span><button type="button" id="gamesRef">↻</button></div><div class="games-scroll" id="gamesScroll">${body}</div>`;
+      box.querySelector('#gamesRef').onclick = () => loadGames(true);
+      const sc = box.querySelector('#gamesScroll');
+      l.forEach(g => {
+        const c = document.createElement('button'); c.type = 'button'; c.className = 'gcard focusable' + (g.state === 'in' ? ' in' : '');
+        c.innerHTML = `<div class="g-lg">${escHtml(g.league)}</div><div class="g-row"><div class="g-team">${gameImg(g.home)}<span>${escHtml(g.home.ab)}</span></div>${gameMid(g)}<div class="g-team">${gameImg(g.away)}<span>${escHtml(g.away.ab)}</span></div></div>`;
+        c.onclick = () => openGame(g);
+        sc.appendChild(c);
+      });
+    }
+    function openGame(g) {
+      document.getElementById('gameModal')?.remove();
+      const back = document.createElement('div');
+      back.id = 'gameModal'; back.className = 'md-back'; back.style.zIndex = 10001;
+      back.onclick = (e) => { if (e.target === back) back.remove(); };
+      const hm = new Date(g.start).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const big = (t) => `<div class="g-team g-big" style="width:110px">${gameImg(t)}<span>${escHtml(t.name)}</span></div>`;
+      back.innerHTML = `<div class="md-box rm-box" role="dialog" aria-modal="true"><div class="md-info">
+        <div class="g-lg">${escHtml(g.league)}</div>
+        <div class="g-row" style="margin:10px 0">${big(g.home)}${gameMid(g).replace('class="g-mid"', 'class="g-mid" style="font-size:20px"')}${big(g.away)}</div>
+        <div class="rm-note" id="gmNote">${g.state === 'pre' ? 'Começa hoje às ' + hm : g.state === 'in' ? 'Em andamento' : 'Jogo encerrado'}</div>
+        <div class="rm-body" id="gmBody"></div>
+        <div class="md-actions"><button type="button" class="md-close" id="gmClose">Fechar</button></div></div></div>`;
+      document.body.appendChild(back);
+      back.querySelector('#gmClose').onclick = () => back.remove();
+      const body = back.querySelector('#gmBody');
+      if (g.state === 'pre' && g.start > Date.now() + 60000) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'rm-opt rm-go'; b.textContent = '🔔 Avisar 5 minutos antes';
+        b.onclick = async () => { if (await addReminder(g.home.name + ' x ' + g.away.name, g.league, g.start, 5)) back.remove(); };
+        body.appendChild(b);
+      }
+      const t = document.createElement('div'); t.className = 'rm-note'; t.textContent = '📺 Procurar o canal que transmite:'; body.appendChild(t);
+      const chips = document.createElement('div'); chips.className = 'g-chips'; body.appendChild(chips);
+      ['SporTV', 'ESPN', 'Premiere', 'Globo', 'TNT Sports', 'Disney', 'DAZN', 'Band'].forEach(n => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = n;
+        b.onclick = () => {
+          back.remove();
+          switchSection('live');
+          const si = document.getElementById('searchInput');
+          if (si) { si.value = n; si.dispatchEvent(new Event('input', { bubbles: true })); }
+          window.scrollTo(0, 0);
+        };
+        chips.appendChild(b);
+      });
+    }
 
     /* ===== Último canal + zapear ===== */
     const LASTLIVE_KEY = 'lissaplay_lastlive_v1';
