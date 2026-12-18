@@ -752,6 +752,17 @@
     .g-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .g-chips button { padding: 8px 12px; border-radius: 999px; border: 1px solid #2A3340; background: #0E1319; color: #F8FAFC; font-size: 13px; font-weight: 700; cursor: pointer; }
     .g-chips button:hover { border-color: #FF5A2A; }
+    #accGate { position: fixed; inset: 0; z-index: 9990; background: radial-gradient(circle at 50% 110%, rgba(240,20,42,.3), rgba(14,19,25,0) 55%), #0E1319; display: none; align-items: center; justify-content: center; padding: 20px; overflow: auto; }
+    #accGate.show { display: flex; }
+    .acc-box { width: 100%; max-width: 380px; background: #141B24; border: 1px solid rgba(255,90,42,.35); border-radius: 22px; padding: 26px 22px; display: flex; flex-direction: column; gap: 12px; text-align: center; color: #F8FAFC; }
+    .acc-box img { width: 84px; height: 84px; border-radius: 20px; align-self: center; }
+    .acc-box h2 { margin: 4px 0 0; font-size: 22px; }
+    .acc-box p { margin: 0; color: #94A3B8; font-size: 14px; line-height: 1.45; }
+    .acc-box input { padding: 14px; border-radius: 12px; border: 1px solid #2A3441; background: #0A0E13; color: #F8FAFC; font-size: 16px; }
+    .acc-box input:focus { outline: 2px solid #FF5A2A; }
+    .acc-btn { padding: 14px; border-radius: 12px; border: none; background: linear-gradient(90deg, #FF5A2A, #F0142A); color: #fff; font-weight: 800; font-size: 16px; cursor: pointer; text-decoration: none; display: block; }
+    .acc-btn.alt { background: #1B2430; border: 1px solid rgba(255,90,42,.4); }
+    .acc-err { color: #FF7A6B; font-size: 14px; min-height: 18px; }
 </style>
 </head>
 <body>
@@ -1887,6 +1898,8 @@
     window.addEventListener('DOMContentLoaded', recInit);
 
 
+
+
     /* ===== Perfis ===== */
     const PROF_KEY = 'dock_profiles_v1';
     const PF_EMOJIS = ['😎', '👩', '👨', '👧', '👦', '🧒', '👴', '👵', '🐼', '🦁', '🚀', '⚽', '🎮', '🍔'];
@@ -1954,6 +1967,11 @@
         const m = document.createElement('button'); m.type = 'button'; m.className = 'md-close'; m.textContent = '✏️ Gerenciar perfis';
         m.onclick = () => { if (curProfile().kids && !askParentPin(profData())) return; openProfiles(true); };
         act.appendChild(m);
+      }
+      if (!manage && window.dockAccount && window.dockAccount()) {
+        const lo = document.createElement('button'); lo.type = 'button'; lo.className = 'md-close'; lo.textContent = '🚪 Sair da conta';
+        lo.onclick = () => { if (confirm('Sair da conta neste aparelho?')) { closeProfiles(); window.dockLogout(); } };
+        act.appendChild(lo);
       }
       const c = document.createElement('button'); c.type = 'button'; c.className = 'md-close'; c.textContent = manage ? 'Concluir' : 'Fechar';
       c.onclick = closeProfiles; act.appendChild(c);
@@ -3353,6 +3371,87 @@
   setTimeout(finish, 12000);
   var p = v.play();
   if (p && p.catch) p.catch(function () { v.muted = true; var q = v.play(); if (q && q.catch) q.catch(finish); });
+})();
+</script>
+
+<script>
+/* ===== Conta Dock’s Tv (login com assinatura) ===== */
+(function () {
+  var SB = 'https://yuysphzynbskdbeeabrw.supabase.co';
+  var KEY = 'sb_publishable_O_MeeUT7QPr1zomGqv8oxw_MJ7_alDc';
+  var WHATS = ''; // número do suporte com DDI+DDD, ex.: 5511999999999 (vazio = botão escondido)
+  var K = 'dock_acc_v1', KD = 'dock_device_v1', KS = 'dock_avisos_vistos_v1';
+  var OFFLINE_OK = 2 * 24 * 3600 * 1000;
+  function lg(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function ls(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function device() { var d = lg(KD); if (!d) { d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); ls(KD, d); } return d; }
+  function aname() { var u = navigator.userAgent || ''; var m = u.match(/Android[^;)]*; ([^;)]+)/); return (/Electron/.test(u) ? 'Windows' : m ? m[1] : /Windows/.test(u) ? 'Windows' : 'Aparelho').slice(0, 40); }
+  async function rpc(fn, body) {
+    var r = await fetch(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'apikey': KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('http ' + r.status);
+    return r.json();
+  }
+  function gate() { var g = document.getElementById('accGate'); if (!g) { g = document.createElement('div'); g.id = 'accGate'; document.body.appendChild(g); } return g; }
+  function logoSrc() { var i = document.querySelector('img[alt="Dock’s Tv"]'); return i ? i.src : ''; }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function wa(txt) { return WHATS ? '<a class="acc-btn" href="https://wa.me/' + WHATS + '?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener">Falar no WhatsApp</a>' : ''; }
+  var MSG = {
+    login_invalido: 'Usuário ou senha incorretos.', muitas_tentativas: 'Muitas tentativas. Aguarde 15 minutos e tente de novo.',
+    dados_invalidos: 'Preencha usuário e senha.', limite_aparelhos: 'Esse login já está em uso no limite de aparelhos. Fale com o suporte.',
+    bloqueado: 'Sua conta está bloqueada. Fale com o suporte.', vencido: 'Sua assinatura venceu. Fale com o suporte para renovar.'
+  };
+  function showLogin(msg) {
+    var g = gate(); g.className = 'show';
+    g.innerHTML = '<form class="acc-box" id="accForm"><img src="' + logoSrc() + '" alt=""><h2>Entrar no Dock’s Tv</h2><p>Use o usuário e a senha que você recebeu.</p>' +
+      '<input id="accU" placeholder="Usuário" autocapitalize="none" autocomplete="username" autocorrect="off"><input id="accP" type="password" placeholder="Senha" autocomplete="current-password">' +
+      '<div class="acc-err" id="accE">' + esc(msg || '') + '</div><button class="acc-btn" type="submit" id="accGo">Entrar</button>' + wa('Olá! Quero testar o Dock’s Tv.') + '</form>';
+    document.getElementById('accForm').onsubmit = async function (e) {
+      e.preventDefault();
+      var u = document.getElementById('accU').value.trim(), p = document.getElementById('accP').value, b = document.getElementById('accGo'), er = document.getElementById('accE');
+      if (!u || !p) { er.textContent = MSG.dados_invalidos; return; }
+      b.disabled = true; b.textContent = 'Entrando...'; er.textContent = '';
+      try {
+        var r = await rpc('app_login', { p_usuario: u, p_senha: p, p_device: device(), p_nome_aparelho: aname() });
+        if (r.ok) { ls(K, { token: r.token, nome: r.nome, vence: r.vence_em, ok: Date.now() }); g.className = ''; afterOk(r); return; }
+        er.textContent = MSG[r.motivo] || 'Não foi possível entrar.';
+      } catch (x) { er.textContent = 'Sem conexão com o servidor. Verifique a internet.'; }
+      b.disabled = false; b.textContent = 'Entrar';
+    };
+  }
+  function showBlock(motivo) {
+    var g = gate(); g.className = 'show';
+    g.innerHTML = '<div class="acc-box"><h2>' + (motivo === 'vencido' ? 'Assinatura vencida' : 'Acesso bloqueado') + '</h2><p>' + esc(MSG[motivo] || MSG.bloqueado) + '</p>' + wa('Olá! Preciso renovar meu Dock’s Tv.') +
+      '<button class="acc-btn alt" id="accOut">Entrar com outra conta</button></div>';
+    document.getElementById('accOut').onclick = function () { localStorage.removeItem(K); showLogin(''); };
+  }
+  function afterOk(r) {
+    try {
+      var seen = lg(KS) || [];
+      (r.avisos || []).forEach(function (a) { if (seen.indexOf(a.id) < 0) { seen.push(a.id); if (window.showToast) showToast('📢 ' + a.titulo + (a.texto ? ' — ' + a.texto : '')); } });
+      ls(KS, seen.slice(-30));
+      if (r.dias != null && r.dias <= 3 && window.showToast) showToast('Sua assinatura vence em ' + r.dias + (r.dias === 1 ? ' dia.' : ' dias.'));
+    } catch (e) {}
+  }
+  async function check(first) {
+    var a = lg(K);
+    if (!a || !a.token) { if (first) showLogin(''); return; }
+    try {
+      var r = await rpc('app_check', { p_token: a.token });
+      if (r.ok) { a.ok = Date.now(); a.vence = r.vence_em; ls(K, a); document.getElementById('accGate') && (gate().className = ''); afterOk(r); return; }
+      if (r.motivo === 'sessao_invalida') { localStorage.removeItem(K); showLogin('Entre de novo na sua conta.'); return; }
+      showBlock(r.motivo);
+    } catch (e) {
+      if (first && Date.now() - (a.ok || 0) > OFFLINE_OK) showLogin('Conecte-se à internet para validar sua conta.');
+    }
+  }
+  window.dockLogout = async function () { var a = lg(K); try { if (a) await rpc('app_logout', { p_token: a.token }); } catch (e) {} localStorage.removeItem(K); showLogin(''); };
+  window.dockAccount = function () { return lg(K); };
+  // evita piscar o app antes de validar
+  var a0 = lg(K);
+  if (!a0 || !a0.token) { document.addEventListener('DOMContentLoaded', function () { showLogin(''); }); if (document.readyState !== 'loading') showLogin(''); }
+  else { document.addEventListener('DOMContentLoaded', function () { check(true); }); if (document.readyState !== 'loading') check(true); }
+  setInterval(function () { check(false); }, 10 * 60 * 1000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(false); });
 })();
 </script>
 </body>
