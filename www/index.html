@@ -763,6 +763,32 @@
     .acc-btn { padding: 14px; border-radius: 12px; border: none; background: linear-gradient(90deg, #FF5A2A, #F0142A); color: #fff; font-weight: 800; font-size: 16px; cursor: pointer; text-decoration: none; display: block; }
     .acc-btn.alt { background: #1B2430; border: 1px solid rgba(255,90,42,.4); }
     .acc-err { color: #FF7A6B; font-size: 14px; min-height: 18px; }
+
+    #admPanel { position: fixed; inset: 0; z-index: 9995; background: #0E1319; color: #F8FAFC; overflow: auto; display: none; padding: 14px 14px 40px; }
+    #admPanel.show { display: block; }
+    .adm-wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .adm-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .adm-top h2 { margin: 0; font-size: 20px; }
+    .adm-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .adm-sum div { background: #141B24; border: 1px solid #2A3441; border-radius: 12px; padding: 10px 6px; text-align: center; font-size: 12px; color: #94A3B8; }
+    .adm-sum b { display: block; font-size: 22px; color: #F8FAFC; }
+    .adm-card { background: #141B24; border: 1px solid #2A3441; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .adm-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .adm-name { font-weight: 800; font-size: 16px; overflow-wrap: anywhere; }
+    .adm-sub { font-size: 13px; color: #94A3B8; }
+    .adm-pill { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
+    .adm-pill.ok { background: rgba(34,197,94,.18); color: #4ADE80; }
+    .adm-pill.teste { background: rgba(250,204,21,.18); color: #FACC15; }
+    .adm-pill.venc { background: rgba(240,20,42,.2); color: #FF7A6B; }
+    .adm-pill.blq { background: rgba(148,163,184,.2); color: #CBD5E1; }
+    .adm-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .adm-b { padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,90,42,.4); background: #1B2430; color: #F8FAFC; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .adm-b.pri { background: linear-gradient(90deg, #FF5A2A, #F0142A); border: none; }
+    .adm-b.red { border-color: rgba(240,20,42,.6); color: #FF7A6B; }
+    .adm-f { display: flex; flex-direction: column; gap: 8px; }
+    .adm-f label { font-size: 12px; color: #94A3B8; display: flex; flex-direction: column; gap: 4px; }
+    .adm-f input, .adm-f select, .adm-search { padding: 11px; border-radius: 10px; border: 1px solid #2A3441; background: #0A0E13; color: #F8FAFC; font-size: 15px; }
+    .adm-dev { font-size: 12px; color: #94A3B8; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 </style>
 </head>
 <body>
@@ -3452,6 +3478,124 @@
   else { document.addEventListener('DOMContentLoaded', function () { check(true); }); if (document.readyState !== 'loading') check(true); }
   setInterval(function () { check(false); }, 10 * 60 * 1000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(false); });
+})();
+</script>
+
+<script>
+/* ===== Painel do dono (dentro do app; toque 5x no logo) ===== */
+(function () {
+  var SB = 'https://yuysphzynbskdbeeabrw.supabase.co';
+  var KEY = 'sb_publishable_O_MeeUT7QPr1zomGqv8oxw_MJ7_alDc';
+  var KS = 'dock_admin_sess_v1', sess = null, clientes = [], filtro = '';
+  function lg() { try { return JSON.parse(localStorage.getItem(KS) || 'null'); } catch (e) { return null; } }
+  function sv(v) { try { if (v) localStorage.setItem(KS, JSON.stringify(v)); else localStorage.removeItem(KS); } catch (e) {} }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  async function auth(body, grant) {
+    var r = await fetch(SB + '/auth/v1/token?grant_type=' + grant, { method: 'POST', headers: { 'apikey': KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    var j = await r.json(); if (!r.ok) throw new Error(j.error_description || j.msg || 'erro'); return j;
+  }
+  async function call(fn, body, retry) {
+    var r = await fetch(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'apikey': KEY, 'Authorization': 'Bearer ' + sess.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    if ((r.status === 401 || r.status === 403) && !retry && sess.refresh_token) {
+      try { var n = await auth({ refresh_token: sess.refresh_token }, 'refresh_token'); sess = { access_token: n.access_token, refresh_token: n.refresh_token }; sv(sess); return call(fn, body, true); } catch (e) { sv(null); sess = null; throw new Error('sessao'); }
+    }
+    if (!r.ok) throw new Error('http ' + r.status);
+    return r.json();
+  }
+  function panel() { var p = document.getElementById('admPanel'); if (!p) { p = document.createElement('div'); p.id = 'admPanel'; document.body.appendChild(p); } p.className = 'show'; return p; }
+  function fechar() { var p = document.getElementById('admPanel'); if (p) p.className = ''; }
+  function dias(v) { return Math.ceil((new Date(v) - Date.now()) / 86400000); }
+  function fdata(v) { return new Date(v).toLocaleDateString('pt-BR'); }
+  function estado(c) { if (c.status === 'bloqueado') return ['blq', 'Bloqueado']; if (new Date(c.vence_em) < Date.now()) return ['venc', 'Vencido']; return c.status === 'teste' ? ['teste', 'Teste'] : ['ok', 'Ativo']; }
+  function msg(t) { if (window.showToast) showToast(t); }
+
+  function telaLogin(erro) {
+    var p = panel();
+    p.innerHTML = '<div class="adm-wrap" style="max-width:380px;margin-top:60px"><div class="adm-top"><h2>Painel do dono</h2><button class="adm-b" id="admX">Fechar</button></div><form class="adm-f" id="admLF"><label>E-mail<input id="admE" type="email" autocomplete="username"></label><label>Senha<input id="admS" type="password" autocomplete="current-password"></label><div style="color:#FF7A6B;font-size:14px;min-height:18px">' + esc(erro || '') + '</div><button class="adm-b pri" type="submit">Entrar</button></form></div>';
+    document.getElementById('admX').onclick = fechar;
+    document.getElementById('admLF').onsubmit = async function (e) {
+      e.preventDefault();
+      try { var j = await auth({ email: document.getElementById('admE').value.trim(), password: document.getElementById('admS').value }, 'password'); sess = { access_token: j.access_token, refresh_token: j.refresh_token }; sv(sess); carregar(); }
+      catch (x) { telaLogin('E-mail ou senha incorretos.'); }
+    };
+  }
+  async function carregar() {
+    var p = panel();
+    p.innerHTML = '<div class="adm-wrap"><div class="adm-sub" style="padding:30px;text-align:center">Carregando...</div></div>';
+    try { clientes = await call('admin_listar'); lista(); }
+    catch (e) { if (String(e.message) === 'sessao' || /http 40[13]/.test(e.message)) { sv(null); sess = null; telaLogin('Entre de novo.'); } else { p.innerHTML = '<div class="adm-wrap"><div class="adm-sub" style="padding:30px;text-align:center">Sem conexão. <button class="adm-b" id="admR">Tentar de novo</button></div></div>'; document.getElementById('admR').onclick = carregar; } }
+  }
+  function lista() {
+    var p = panel(), ativos = 0, vencem = 0, venc = 0, blq = 0;
+    clientes.forEach(function (c) { var e = estado(c)[0]; if (e === 'blq') blq++; else if (e === 'venc') venc++; else { ativos++; if (dias(c.vence_em) <= 3) vencem++; } });
+    var q = filtro.toLowerCase();
+    var rows = clientes.filter(function (c) { return !q || (c.nome + ' ' + c.usuario + ' ' + c.whatsapp).toLowerCase().indexOf(q) >= 0; }).map(function (c) {
+      var e = estado(c), d = dias(c.vence_em);
+      var devs = (c.aparelhos || []).map(function (a) { return '<div class="adm-dev"><span>📱 ' + esc(a.nome || 'Aparelho') + ' · ' + fdata(a.ultimo_acesso) + '</span><button class="adm-b red" data-a="rmdev" data-id="' + a.id + '">Remover</button></div>'; }).join('');
+      return '<div class="adm-card"><div class="adm-row"><div><div class="adm-name">' + esc(c.nome || c.usuario) + '</div><div class="adm-sub">@' + esc(c.usuario) + (c.whatsapp ? ' · ' + esc(c.whatsapp) : '') + '</div></div><span class="adm-pill ' + e[0] + '">' + e[1] + '</span></div>' +
+        '<div class="adm-sub">Vence em ' + fdata(c.vence_em) + ' (' + (d >= 0 ? d + ' dias' : 'há ' + (-d) + ' dias') + ') · ' + (c.aparelhos || []).length + '/' + c.max_telas + ' telas</div>' + devs +
+        '<div class="adm-btns"><button class="adm-b pri" data-a="ren" data-id="' + c.id + '" data-d="30">+30 dias</button><button class="adm-b" data-a="ren" data-id="' + c.id + '" data-d="7">+7</button><button class="adm-b" data-a="blq" data-id="' + c.id + '" data-s="' + (c.status === 'bloqueado' ? 'ativo' : 'bloqueado') + '">' + (c.status === 'bloqueado' ? 'Liberar' : 'Bloquear') + '</button><button class="adm-b" data-a="edit" data-id="' + c.id + '">Editar</button></div></div>';
+    }).join('') || '<div class="adm-sub" style="text-align:center;padding:20px">Nenhum cliente ainda. Toque em “Novo cliente”.</div>';
+    p.innerHTML = '<div class="adm-wrap"><div class="adm-top"><h2>Painel do dono</h2><div class="adm-btns"><button class="adm-b" data-a="sair">Sair</button><button class="adm-b" data-a="fechar">Fechar</button></div></div>' +
+      '<div class="adm-sum"><div><b>' + ativos + '</b>Ativos</div><div><b>' + vencem + '</b>Vencem em 3 dias</div><div><b>' + venc + '</b>Vencidos</div><div><b>' + blq + '</b>Bloqueados</div></div>' +
+      '<div class="adm-btns"><button class="adm-b pri" data-a="novo">+ Novo cliente</button><button class="adm-b" data-a="aviso">📢 Avisos</button><button class="adm-b" data-a="recarregar">↻</button></div>' +
+      '<input class="adm-search" id="admQ" placeholder="Buscar por nome, usuário ou WhatsApp" value="' + esc(filtro) + '">' + rows + '</div>';
+    var qi = document.getElementById('admQ'); qi.oninput = function () { filtro = qi.value; var pos = qi.selectionStart; lista(); var n = document.getElementById('admQ'); n.focus(); n.setSelectionRange(pos, pos); };
+  }
+  function form(c) {
+    var p = panel(), nv = !c;
+    p.innerHTML = '<div class="adm-wrap" style="max-width:420px"><div class="adm-top"><h2>' + (nv ? 'Novo cliente' : 'Editar cliente') + '</h2><button class="adm-b" data-a="voltar">Voltar</button></div><form class="adm-f" id="admF">' +
+      '<label>Nome<input id="fN" value="' + esc(c && c.nome) + '"></label><label>WhatsApp<input id="fW" inputmode="tel" value="' + esc(c && c.whatsapp) + '"></label>' +
+      '<label>Usuário (para entrar no app)<input id="fU" autocapitalize="none" autocorrect="off" value="' + esc(c && c.usuario) + '"></label>' +
+      '<label>' + (nv ? 'Senha' : 'Nova senha (deixe vazio para manter)') + '<input id="fS" type="text" autocapitalize="none" autocorrect="off"></label>' +
+      '<label>Telas ao mesmo tempo<select id="fT">' + [1, 2, 3, 4].map(function (n) { return '<option' + ((c ? c.max_telas : 1) === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
+      (nv ? '<label>Tipo<select id="fK"><option value="ativo">Assinatura</option><option value="teste">Teste</option></select></label><label>Dias de acesso<input id="fD" type="number" min="1" value="30"></label>'
+          : '<label>Situação<select id="fK"><option value="ativo"' + (c.status === 'ativo' ? ' selected' : '') + '>Ativo</option><option value="teste"' + (c.status === 'teste' ? ' selected' : '') + '>Teste</option><option value="bloqueado"' + (c.status === 'bloqueado' ? ' selected' : '') + '>Bloqueado</option></select></label>') +
+      '<label>Observações<input id="fO" value="' + esc(c && c.obs) + '"></label><button class="adm-b pri" type="submit">Salvar</button>' +
+      (nv ? '' : '<button class="adm-b red" type="button" data-a="apagar" data-id="' + c.id + '">Apagar cliente</button>') + '</form></div>';
+    document.getElementById('admF').onsubmit = async function (e) {
+      e.preventDefault();
+      var u = document.getElementById('fU').value.trim(), sn = document.getElementById('fS').value;
+      if (!u || (nv && !sn)) { msg('Preencha usuário e senha.'); return; }
+      var venc = null; if (nv) { var d = parseInt(document.getElementById('fD').value, 10) || 30; venc = new Date(Date.now() + d * 86400000).toISOString(); }
+      try {
+        await call('admin_salvar_cliente', { p_id: c ? c.id : null, p_usuario: u, p_senha: sn, p_nome: document.getElementById('fN').value.trim(), p_whatsapp: document.getElementById('fW').value.trim(), p_status: document.getElementById('fK').value, p_vence_em: venc, p_max_telas: parseInt(document.getElementById('fT').value, 10), p_obs: document.getElementById('fO').value.trim() });
+        msg(nv ? 'Cliente criado. Passe o usuário e a senha para ele.' : 'Salvo.'); carregar();
+      } catch (x) { msg(/duplicate|23505|409/i.test(x.message) ? 'Esse usuário já existe.' : 'Não foi possível salvar.'); }
+    };
+  }
+  async function avisos() {
+    var p = panel(), l = [];
+    try { l = await call('admin_listar_avisos'); } catch (e) {}
+    p.innerHTML = '<div class="adm-wrap" style="max-width:420px"><div class="adm-top"><h2>Avisos para todos</h2><button class="adm-b" data-a="voltar">Voltar</button></div><form class="adm-f" id="admAF"><label>Título<input id="aT"></label><label>Mensagem<input id="aM"></label><button class="adm-b pri" type="submit">Enviar aviso</button></form>' +
+      l.map(function (a) { return '<div class="adm-card"><div class="adm-name">' + esc(a.titulo) + '</div><div class="adm-sub">' + esc(a.texto) + '</div><div class="adm-btns"><button class="adm-b red" data-a="avoff" data-id="' + a.id + '">Remover</button></div></div>'; }).join('') + '</div>';
+    document.getElementById('admAF').onsubmit = async function (e) { e.preventDefault(); var t = document.getElementById('aT').value.trim(); if (!t) return; try { await call('admin_aviso', { p_titulo: t, p_texto: document.getElementById('aM').value.trim() }); msg('Aviso enviado. Aparece para os clientes ao abrir o app.'); avisos(); } catch (x) { msg('Não foi possível enviar.'); } };
+  }
+  document.addEventListener('click', async function (e) {
+    var b = e.target.closest && e.target.closest('#admPanel [data-a]'); if (!b) return;
+    var a = b.dataset.a, id = b.dataset.id;
+    try {
+      if (a === 'fechar') fechar();
+      else if (a === 'sair') { sv(null); sess = null; fechar(); }
+      else if (a === 'recarregar' || a === 'voltar') carregar();
+      else if (a === 'novo') form(null);
+      else if (a === 'aviso') avisos();
+      else if (a === 'edit') form(clientes.filter(function (c) { return c.id === id; })[0]);
+      else if (a === 'ren') { await call('admin_renovar', { p_id: id, p_dias: parseInt(b.dataset.d, 10) }); msg('Renovado.'); carregar(); }
+      else if (a === 'blq') { await call('admin_status', { p_id: id, p_status: b.dataset.s }); msg(b.dataset.s === 'bloqueado' ? 'Cliente bloqueado.' : 'Cliente liberado.'); carregar(); }
+      else if (a === 'rmdev') { await call('admin_remover_aparelho', { p_id: id }); msg('Aparelho removido.'); carregar(); }
+      else if (a === 'avoff') { await call('admin_aviso_desativar', { p_id: id }); avisos(); }
+      else if (a === 'apagar') { if (b.dataset.sure === '1') { await call('admin_apagar_cliente', { p_id: id }); msg('Cliente apagado.'); carregar(); } else { b.dataset.sure = '1'; b.textContent = 'Toque de novo para confirmar'; } }
+    } catch (x) { msg('Algo deu errado. Tente de novo.'); }
+  });
+  window.dockAdmin = function () { sess = lg(); if (sess && sess.access_token) carregar(); else telaLogin(''); };
+  // 5 toques rápidos no logo do cabeçalho abrem o painel
+  var n = 0, t0 = 0;
+  document.addEventListener('click', function (e) {
+    var img = e.target.closest && e.target.closest('img[alt="Dock’s Tv"]'); if (!img || img.closest('#accGate')) return;
+    var now = Date.now(); n = now - t0 < 900 ? n + 1 : 1; t0 = now;
+    if (n >= 5) { n = 0; window.dockAdmin(); }
+  });
 })();
 </script>
 </body>
